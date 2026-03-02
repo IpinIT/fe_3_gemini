@@ -1,12 +1,13 @@
 // lib/screens/attendance_screen.dart
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math'; 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:http/http.dart' as http;
-import '../main.dart'; // Mengambil variabel 'cameras'
+import '../main.dart'; 
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -19,7 +20,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   CameraController? _cameraController;
   final FaceDetector _faceDetector = FaceDetector(
     options: FaceDetectorOptions(
-      enableClassification: true, // Wajib TRUE untuk mendapatkan probabilitas mata terbuka (EAR)
+      enableContours: true, 
+      enableClassification: false, 
       enableLandmarks: true,
       enableTracking: true,
       performanceMode: FaceDetectorMode.fast,
@@ -30,8 +32,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _isBlinking = false;
   String _statusText = "Tatap layar dan berkedip untuk absen";
   
-  // GANTI DENGAN IPV4 LAPTOPMU!
-  final String serverUrl = 'http://192.168.1.176:3000/api/recognize';
+  int _consecutiveBlinkFrames = 0; 
+  final int _blinkThresholdFrames = 2; 
+
+  // --- VARIABEL BARU UNTUK VISUALISASI ---
+  Face? _detectedFace;
+  double _currentEar = 0.0;
+  Size? _imageSize;
+  
+  // GANTI DENGAN IP LAPTOP-MU (Jika berubah)
+  final String serverUrl = 'http://192.168.1.128:3000/api/recognize';
 
   @override
   void initState() {
@@ -47,7 +57,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     _cameraController = CameraController(
       frontCamera,
-      ResolutionPreset.low, // Resolusi low sangat disarankan untuk analisis frame real-time agar HP tidak panas
+      ResolutionPreset.low,
       enableAudio: false,
       imageFormatGroup: Platform.isAndroid ? ImageFormatGroup.nv21 : ImageFormatGroup.bgra8888,
     );
@@ -55,7 +65,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     await _cameraController!.initialize();
     if (!mounted) return;
     
-    // Mulai membaca frame kamera secara terus-menerus
     _cameraController!.startImageStream((CameraImage image) {
       if (!_isProcessing) {
         _processCameraImage(image);
@@ -65,7 +74,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     setState(() {});
   }
 
-  // Fungsi untuk mengubah frame kamera menjadi format yang bisa dibaca ML Kit
   Future<void> _processCameraImage(CameraImage image) async {
     _isProcessing = true;
 
@@ -90,8 +98,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
       final inputImage = InputImage.fromBytes(bytes: bytes, metadata: inputImageData);
       
-      // Kirim gambar ke detektor wajah
-      await _detectFaces(inputImage);
+      // Kirim juga ukuran gambarnya agar Painter tahu cara menyesuaikan skalanya
+      await _detectFaces(inputImage, imageSize);
     } catch (e) {
       debugPrint("Error processing image: $e");
     } finally {
@@ -99,55 +107,89 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
   }
 
-  // Logika Utama Liveness Detection (EAR)
-  Future<void> _detectFaces(InputImage inputImage) async {
+  double _euclideanDistance(Point<int> p1, Point<int> p2) {
+    return sqrt(pow(p1.x - p2.x, 2) + pow(p1.y - p2.y, 2));
+  }
+
+  double _calculateEAR(FaceContour? eyeContour) {
+    if (eyeContour == null || eyeContour.points.isEmpty) return 0.0;
+    List<Point<int>> pts = eyeContour.points;
+    if (pts.length < 16) return 0.0; 
+
+    Point<int> p1 = pts[0];  
+    Point<int> p2 = pts[4];  
+    Point<int> p3 = pts[3];  
+    Point<int> p4 = pts[8];  
+    Point<int> p5 = pts[13]; 
+    Point<int> p6 = pts[12]; 
+
+    double vertical1 = _euclideanDistance(p2, p6);
+    double vertical2 = _euclideanDistance(p3, p5);
+    double horizontal = _euclideanDistance(p1, p4);
+
+    if (horizontal == 0) return 0.0; 
+    return (vertical1 + vertical2) / (2.0 * horizontal);
+  }
+
+  // --- LOGIKA LIVENESS YANG DIPERBARUI UNTUK UI ---
+  Future<void> _detectFaces(InputImage inputImage, Size imageSize) async {
     final faces = await _faceDetector.processImage(inputImage);
 
     if (faces.isEmpty) {
-      if (mounted) setState(() => _statusText = "Wajah tidak terdeteksi");
+      if (mounted) setState(() {
+        _statusText = "Wajah tidak terdeteksi";
+        _detectedFace = null; // Sembunyikan kotak jika tidak ada wajah
+      });
       return;
     }
 
-    // Ambil wajah pertama yang terdeteksi
     final face = faces.first;
+    final leftEyeContour = face.contours[FaceContourType.leftEye];
+    final rightEyeContour = face.contours[FaceContourType.rightEye];
 
-    // Mendapatkan probabilitas mata terbuka (mengadopsi konsep EAR)
-    final leftEyeOpenProb = face.leftEyeOpenProbability;
-    final rightEyeOpenProb = face.rightEyeOpenProbability;
+    final leftEAR = _calculateEAR(leftEyeContour);
+    final rightEAR = _calculateEAR(rightEyeContour);
+    double earValue = (leftEAR + rightEAR) / 2.0;
 
-    if (leftEyeOpenProb != null && rightEyeOpenProb != null) {
-      // Nilai EAR rata-rata dari kedua mata
-      double earValue = (leftEyeOpenProb + rightEyeOpenProb) / 2.0;
+    // --- UPDATE UI STATE ---
+    if (mounted) setState(() {
+      _detectedFace = face;
+      _currentEar = earValue;
+      _imageSize = imageSize;
+    });
 
-      // Logika Deteksi Kedipan:
-      // 1. Jika mata tertutup (EAR < 0.2), tandai sedang berkedip
-      if (earValue < 0.2) {
+    final double EAR_CLOSING_THRESHOLD = 0.15; 
+    final double EAR_OPENING_THRESHOLD = 0.20; 
+
+    if (earValue > 0.0 && earValue < EAR_CLOSING_THRESHOLD) {
+      _consecutiveBlinkFrames++;
+      if (_consecutiveBlinkFrames >= _blinkThresholdFrames) {
         _isBlinking = true;
         if (mounted) setState(() => _statusText = "Kedipan terdeteksi! Memproses...");
-      } 
-      // 2. Jika mata kembali terbuka (> 0.7) SETELAH tertutup, maka kedipan VALID!
-      else if (earValue > 0.7 && _isBlinking) {
-        _isBlinking = false;
-        
-        // Hentikan stream kamera agar tidak ngelag saat memotret
-        await _cameraController!.stopImageStream();
-        
-        // Ambil foto dan kirim ke server
-        await _captureAndRecognize(earValue);
-      } else {
-         if (mounted && !_isBlinking) setState(() => _statusText = "Tatap layar dan berkedip untuk absen");
       }
+    } 
+    else if (earValue > EAR_OPENING_THRESHOLD && _isBlinking) {
+      _isBlinking = false;
+      _consecutiveBlinkFrames = 0;
+      
+      await _cameraController!.stopImageStream();
+      if (mounted) setState(() => _detectedFace = null); // Sembunyikan kotak saat memotret
+      await _captureAndRecognize(earValue);
+    } 
+    else {
+      if (earValue > EAR_OPENING_THRESHOLD) {
+         _consecutiveBlinkFrames = 0; 
+      }
+      if (mounted && !_isBlinking) setState(() => _statusText = "Tatap layar dan berkedip untuk absen");
     }
   }
 
-  // Fungsi menembak API Recognize
   Future<void> _captureAndRecognize(double earValue) async {
     try {
       final XFile imageFile = await _cameraController!.takePicture();
 
       var request = http.MultipartRequest('POST', Uri.parse(serverUrl));
-      // Mengirimkan nilai EAR sesuai skripsi
-      request.fields['earValue'] = earValue.toStringAsFixed(2); 
+      request.fields['earValue'] = earValue.toStringAsFixed(3); 
       request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
 
       var response = await request.send();
@@ -160,7 +202,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(result['message']), backgroundColor: Colors.green, duration: const Duration(seconds: 4)),
         );
-        Navigator.pop(context); // Kembali ke menu utama
+        Navigator.pop(context); 
       } else {
         _showErrorDialog(result['message'] ?? 'Wajah tidak dikenali!');
       }
@@ -179,8 +221,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context); // Tutup dialog
-              Navigator.pop(context); // Kembali ke menu utama
+              Navigator.pop(context);
+              Navigator.pop(context);
             },
             child: const Text('OK'),
           )
@@ -204,17 +246,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Liveness Detection', style: TextStyle(color: Colors.white)),
+        title: const Text('Scan Kehadiran', style: TextStyle(color: Colors.white)),
         backgroundColor: Colors.red.shade800,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Preview Kamera Full Screen
           CameraPreview(_cameraController!),
           
-          // Overlay UI
+          // --- KOTAK WAJAH DAN ANGKA EAR (CUSTOM PAINTER) ---
+          if (_detectedFace != null && _imageSize != null)
+            CustomPaint(
+              painter: FaceBoundingBoxPainter(
+                face: _detectedFace!,
+                imageSize: _imageSize!,
+                earValue: _currentEar,
+              ),
+            ),
+            
           Positioned(
             bottom: 50,
             left: 20,
@@ -235,5 +285,75 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ],
       ),
     );
+  }
+}
+
+// ==========================================================
+// CLASS KANVAS UNTUK MENGGAMBAR KOTAK & TEKS
+// ==========================================================
+class FaceBoundingBoxPainter extends CustomPainter {
+  final Face face;
+  final Size imageSize;
+  final double earValue;
+
+  FaceBoundingBoxPainter({
+    required this.face, 
+    required this.imageSize, 
+    required this.earValue
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Styling untuk garis kotak wajah
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..color = Colors.greenAccent;
+
+    // Kalkulasi Skala Resolusi Kamera vs Layar HP
+    // Pada Android mode Portrait, sensor kamera sebenarnya miring (width dan height tertukar)
+    final double scaleX = size.width / imageSize.height;
+    final double scaleY = size.height / imageSize.width;
+
+    // Kamera Depan HP menghasilkan efek "Cermin" (Mirrored).
+    // Kita harus membalik koordinat X (Kiri-Kanan) agar kotak mengikuti wajah dengan benar.
+    final double left = size.width - (face.boundingBox.right * scaleX);
+    final double right = size.width - (face.boundingBox.left * scaleX);
+    final double top = face.boundingBox.top * scaleY;
+    final double bottom = face.boundingBox.bottom * scaleY;
+
+    // Gambar Kotak Hijau
+    final Rect rect = Rect.fromLTRB(left, top, right, bottom);
+    canvas.drawRect(rect, paint);
+
+    // Styling Teks EAR (Pakai Shadow hitam agar tulisan hijau tetap terbaca walau background terang)
+    final textStyle = const TextStyle(
+      color: Colors.greenAccent,
+      fontSize: 22,
+      fontWeight: FontWeight.bold,
+      shadows: [Shadow(color: Colors.black, blurRadius: 4)], 
+    );
+    
+    final textSpan = TextSpan(
+      text: 'Status: Liveness Check\nEAR: ${earValue.toStringAsFixed(3)}',
+      style: textStyle,
+    );
+    
+    final textPainter = TextPainter(
+      text: textSpan,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.left,
+    );
+    
+    textPainter.layout();
+    
+    // Posisikan tulisan tepat menempel di atas kotak wajah
+    textPainter.paint(canvas, Offset(left, top - textPainter.height - 8));
+  }
+
+  @override
+  bool shouldRepaint(FaceBoundingBoxPainter oldDelegate) {
+    // Hanya menggambar ulang jika wajah bergerak atau nilai EAR berubah
+    return oldDelegate.face != face || oldDelegate.earValue != earValue;
   }
 }

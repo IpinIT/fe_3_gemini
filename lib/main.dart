@@ -1,7 +1,7 @@
 // lib/main.dart
 import 'package:flutter/material.dart';
-import 'package:camera/camera.dart'; // Tambahkan ini
-import 'screens/home_screen.dart';
+import 'package:camera/camera.dart';
+import 'screens/login_screen.dart';
 
 // Variabel global untuk menyimpan daftar kamera yang ada di HP
 List<CameraDescription> cameras = [];
@@ -30,7 +30,7 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+      home: const LoginScreen(), // UBAH BAGIAN INI MENJADI LOGIN SCREEN
     );
   }
 }

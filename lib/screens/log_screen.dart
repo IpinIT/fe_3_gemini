@@ -15,7 +15,7 @@ class _LogScreenState extends State<LogScreen> {
   bool _isLoading = true;
 
   // GANTI DENGAN IPV4 LAPTOPMU!
-  final String serverUrl = 'http://192.168.1.176:3000/api/logs';
+  final String serverUrl = 'http://192.168.1.128:3000/api/logs';
 
   @override
   void initState() {
