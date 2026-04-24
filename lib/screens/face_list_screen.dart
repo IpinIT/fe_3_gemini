@@ -14,8 +14,10 @@ class _FaceListScreenState extends State<FaceListScreen> {
   List<dynamic> _faces = [];
   bool _isLoading = true;
 
-  // IP Address Laptopmu
-  final String serverBaseUrl = 'http://192.168.1.128:3000';
+  // HP real, IP Address Laptopmu
+  // final String serverBaseUrl = 'http://10.72.62.78:3000';
+  // Menggunakan IP khusus Emulator Android
+  final String serverBaseUrl = 'http://10.0.2.2:3000';
   late String apiUrl;
 
   @override

@@ -41,7 +41,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Size? _imageSize;
   
   // GANTI DENGAN IP LAPTOP-MU (Jika berubah)
-  final String serverUrl = 'http://192.168.1.128:3000/api/recognize';
+  final String serverUrl = 'http://10.72.62.78:3000/api/recognize';
 
   @override
   void initState() {

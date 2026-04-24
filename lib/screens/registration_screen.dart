@@ -41,7 +41,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final int _blinkThresholdFrames = 2; 
 
   // GANTI JIKA IP LAPTOP BERUBAH
-  final String serverUrl = 'http://192.168.1.128:3000/api/register';
+  final String serverUrl = 'http://10.72.62.78:3000/api/register';
 
   @override
   void initState() {
