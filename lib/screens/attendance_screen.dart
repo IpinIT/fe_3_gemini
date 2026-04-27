@@ -131,7 +131,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return (vertical1 + vertical2) / (2.0 * horizontal);
   }
 
-  // --- LOGIKA LIVENESS YANG DIPERBARUI UNTUK UI ---
+  // --- LOGIKA LIVENESS UNTUK UI ---
   Future<void> _detectFaces(InputImage inputImage, Size imageSize) async {
     final faces = await _faceDetector.processImage(inputImage);
 

@@ -56,7 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Icon(Icons.security_rounded, size: 100, color: Colors.red.shade800),
               const SizedBox(height: 20),
               Text(
-                'Sistem Absensi\nBarongsai',
+                'Attendance System',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 28, 
