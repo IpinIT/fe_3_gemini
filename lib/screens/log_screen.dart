@@ -28,9 +28,12 @@ class _LogScreenState extends State<LogScreen> {
   DateTime _startDate = DateTime.now();
   DateTime _endDate = DateTime.now();
 
-  // final String serverBaseUrl = 'http://10.72.62.78:3000'; // PASTIKAN IP BENAR
-  // Menggunakan IP khusus Emulator Android
-  final String serverBaseUrl = 'http://10.0.2.2:3000';
+  // TEMA WARNA MODERN
+  final Color primaryColor = const Color(0xFF526CFF);
+  final Color bgColor = const Color(0xFFF8F9FA);
+
+  // Pastikan menggunakan IP Emulator atau HP sesuai kebutuhanmu
+  final String serverBaseUrl = 'http://172.20.10.2:3000';
 
   @override
   void initState() {
@@ -47,6 +50,9 @@ class _LogScreenState extends State<LogScreen> {
     return "${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}";
   }
 
+  // ==========================================================
+  // API FETCH LOGS
+  // ==========================================================
   Future<void> _fetchLogs() async {
     setState(() => _isLoading = true);
     try {
@@ -67,7 +73,7 @@ class _LogScreenState extends State<LogScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
         );
         setState(() => _isLoading = false);
       }
@@ -81,27 +87,31 @@ class _LogScreenState extends State<LogScreen> {
       );
       if (response.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Log dihapus!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: const Text('Attendance log deleted!'),
+            backgroundColor: Colors.green.shade600,
+            behavior: SnackBarBehavior.floating,
           ),
         );
         _fetchLogs();
       }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), behavior: SnackBarBehavior.floating),
+      );
     }
   }
 
-  // --- KODE EXPORT CSV TETAP SAMA ---
+  // ==========================================================
+  // EXPORT CSV
+  // ==========================================================
   Future<void> _exportToCSV() async {
     if (_logs.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tidak ada data!'),
-          backgroundColor: Colors.orange,
+        SnackBar(
+          content: const Text('No data available for export!'),
+          backgroundColor: Colors.orange.shade600,
+          behavior: SnackBarBehavior.floating,
         ),
       );
       return;
@@ -109,19 +119,11 @@ class _LogScreenState extends State<LogScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      builder: (context) => Center(child: CircularProgressIndicator(color: primaryColor)),
     );
     try {
       List<List<dynamic>> rows = [
-        [
-          "ID Log",
-          "Nama Anggota",
-          "Tanggal Absen",
-          "Jam",
-          "Status",
-          "Similarity",
-          "EAR",
-        ],
+        ["ID Log", "Nama Anggota", "Tanggal Absen", "Jam", "Status", "Similarity", "EAR"],
       ];
       for (var log in _logs) {
         DateTime dt = DateTime.parse(log['timestamp']).toLocal();
@@ -138,21 +140,16 @@ class _LogScreenState extends State<LogScreen> {
       }
       String csvData = const ListToCsvConverter().convert(rows);
       final directory = await getTemporaryDirectory();
-      String filePath =
-          '${directory.path}/Absensi_Barongsai_${DateTime.now().millisecondsSinceEpoch}.csv';
+      String filePath = '${directory.path}/Attendance_Report_${DateTime.now().millisecondsSinceEpoch}.csv';
       File file = File(filePath);
       await file.writeAsString(csvData);
       if (!mounted) return;
       Navigator.pop(context);
-      await Share.shareXFiles([
-        XFile(filePath),
-      ], text: 'Laporan Absensi ${_formatDisplayDate(_startDate)}');
+      await Share.shareXFiles([XFile(filePath)], text: 'Attendance Report ${_formatDisplayDate(_startDate)}');
     } catch (e) {
       if (mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Gagal mengekspor: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to export: $e')));
       }
     }
   }
@@ -163,6 +160,18 @@ class _LogScreenState extends State<LogScreen> {
       firstDate: DateTime(2023),
       lastDate: DateTime.now(),
       initialDateRange: DateTimeRange(start: _startDate, end: _endDate),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: primaryColor, // Menggunakan warna biru tema untuk kalender
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
     if (picked != null) {
       setState(() {
@@ -174,7 +183,7 @@ class _LogScreenState extends State<LogScreen> {
   }
 
   // ==========================================================
-  // FITUR BARU: TAMPILKAN DAFTAR NAMA SAAT KARTU DIKLIK
+  // BOTTOM SHEET TAMPILAN DETAIL NAMA
   // ==========================================================
   void _showDetailBottomSheet(
     String title,
@@ -187,9 +196,8 @@ class _LogScreenState extends State<LogScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      isDismissible:
-          true, // MEMASTIKAN BISA DITUTUP JIKA DIKLIK DI LUAR KOTAK PUTIH
-      enableDrag: true, // MEMASTIKAN BISA DITUTUP DENGAN DITARIK KE BAWAH
+      isDismissible: true,
+      enableDrag: true,
       builder: (context) {
         return DraggableScrollableSheet(
           initialChildSize: 0.5,
@@ -199,48 +207,31 @@ class _LogScreenState extends State<LogScreen> {
             return Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: Column(
                 children: [
                   // HEADER POP-UP
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.1),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
+                      color: color.withOpacity(0.08),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                     ),
                     child: Row(
                       children: [
-                        Icon(icon, color: color, size: 30),
-                        const SizedBox(width: 15),
-                        Text(
-                          "Daftar $title",
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: color,
-                          ),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(color: color.withOpacity(0.2), shape: BoxShape.circle),
+                          child: Icon(icon, color: color, size: 24),
                         ),
+                        const SizedBox(width: 16),
+                        Text("Member List", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87)),
                         const Spacer(),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: Text(
-                            "${dataList.length} Orang",
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+                          child: Text("${dataList.length} Members", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
                         ),
                       ],
                     ),
@@ -248,69 +239,40 @@ class _LogScreenState extends State<LogScreen> {
                   // ISI DAFTAR NAMA
                   Expanded(
                     child: dataList.isEmpty
-                        ? Center(
-                            child: Text(
-                              "Tidak ada data $title",
-                              style: const TextStyle(
-                                color: Colors.grey,
-                                fontSize: 16,
-                              ),
-                            ),
-                          )
+                        ? Center(child: Text("No Data Available", style: TextStyle(color: Colors.grey.shade500, fontSize: 16)))
                         : ListView.builder(
                             controller: controller,
+                            padding: const EdgeInsets.symmetric(vertical: 10),
                             itemCount: dataList.length,
                             itemBuilder: (context, index) {
                               final person = dataList[index];
                               bool hasTime = person['time'] != null;
-                              String timeStr = hasTime
-                                  ? _formatTime(person['time'])
-                                  : "-";
+                              String timeStr = hasTime ? _formatTime(person['time']) : "-";
 
-                              // LOGIKA PERBAIKAN TEKS KANAN (TRAILING)
                               Widget trailingWidget;
                               if (detailKey == 'registered') {
-                                // Jika ini menu 'Terdaftar', tulis Aktif
-                                trailingWidget = Text(
-                                  "Aktif",
-                                  style: TextStyle(
-                                    color: color,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                trailingWidget = Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                                  child: Text("Active", style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
                                 );
                               } else if (detailKey == 'absent') {
-                                // Jika ini menu 'Absen', tulis Membolos
-                                trailingWidget = const Text(
-                                  "MEMBOLOS",
-                                  style: TextStyle(
-                                    color: Colors.red,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                trailingWidget = Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                                  child: const Text("Absent", style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
                                 );
                               } else {
-                                // Jika ini menu 'Hadir' atau 'Terlambat', tampilkan Jam Absennya
-                                trailingWidget = Text(
-                                  timeStr,
-                                  style: TextStyle(
-                                    color: color,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                );
+                                trailingWidget = Text(timeStr, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16));
                               }
 
                               return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
                                 leading: CircleAvatar(
-                                  backgroundColor: color.withOpacity(0.2),
-                                  child: Icon(Icons.person, color: color),
+                                  backgroundColor: color.withOpacity(0.1),
+                                  child: Icon(Icons.person_outline_rounded, color: color),
                                 ),
-                                title: Text(
-                                  person['name'],
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                                title: Text(person['name'], style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87)),
                                 trailing: trailingWidget,
                               );
                             },
@@ -325,50 +287,43 @@ class _LogScreenState extends State<LogScreen> {
     );
   }
 
-  // MODIFIKASI: KARTU SEKARANG BISA DIKLIK (INKWELL)
-  Widget _buildSummaryCard(
-    String title,
-    int count,
-    Color color,
-    IconData icon,
-    String detailKey,
-  ) {
+  // ==========================================================
+  // WIDGET KARTU STATISTIK (UI MODERN)
+  // ==========================================================
+  Widget _buildSummaryCard(String title, int count, Color color, IconData icon, String detailKey) {
     return Expanded(
-      child: Card(
-        elevation: 4,
-        shadowColor: color.withOpacity(0.4),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        child: InkWell(
-          onTap: () {
-            List<dynamic> detailData = _summary['details']?[detailKey] ?? [];
-            // Kirimkan juga detailKey ke fungsi BottomSheet
-            _showDetailBottomSheet(title, detailData, color, icon, detailKey);
-          },
-          borderRadius: BorderRadius.circular(15),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 8),
-            child: Column(
-              children: [
-                Icon(icon, color: color, size: 28),
-                const SizedBox(height: 8),
-                Text(
-                  count.toString(),
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: color,
+      child: Container(
+        margin: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 15, offset: const Offset(0, 8)),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () {
+              List<dynamic> detailData = _summary['details']?[detailKey] ?? [];
+              _showDetailBottomSheet(title, detailData, color, icon, detailKey);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+                    child: Icon(icon, color: color, size: 26),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Text(count.toString(), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  const SizedBox(height: 4),
+                  Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey.shade600)),
+                ],
+              ),
             ),
           ),
         ),
@@ -383,143 +338,87 @@ class _LogScreenState extends State<LogScreen> {
         : "${_formatDisplayDate(_startDate)} - ${_formatDisplayDate(_endDate)}";
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text(
-          'Dashboard Kehadiran',
-          style: TextStyle(color: Colors.white, fontSize: 18),
-        ),
-        backgroundColor: Colors.red.shade800,
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text('Attendance Logs', style: TextStyle(color: Colors.black, fontSize: 22, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        centerTitle: false,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black),
         actions: [
           IconButton(
-            icon: const Icon(Icons.download_rounded),
-            tooltip: 'Export',
+            icon: Icon(Icons.download_rounded, color: Colors.grey.shade700),
+            tooltip: 'Export to CSV',
             onPressed: _exportToCSV,
           ),
           IconButton(
-            icon: const Icon(Icons.date_range_rounded),
-            tooltip: 'Filter',
+            icon: Icon(Icons.date_range_rounded, color: primaryColor),
+            tooltip: 'Filter Date Range',
             onPressed: _selectDateRange,
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: Column(
         children: [
+          // PANEL STATISTIK ATAS
           Container(
-            padding: const EdgeInsets.all(15),
-            decoration: const BoxDecoration(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+            decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(25),
-                bottomRight: Radius.circular(25),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black12,
-                  blurRadius: 5,
-                  offset: Offset(0, 3),
-                ),
-              ],
+              borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(32), bottomRight: Radius.circular(32)),
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 5))],
             ),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.calendar_today,
-                      size: 14,
-                      color: Colors.grey,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      "Menampilkan data: $displayRange",
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    Icon(Icons.event_note_rounded, size: 16, color: primaryColor),
+                    const SizedBox(width: 8),
+                    Text(displayRange, style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
                   ],
                 ),
-                const SizedBox(height: 15),
-                // KARTU BISA DIKLIK, Lempar 'detailKey' sesuai JSON Node.js
+                const SizedBox(height: 16),
                 Row(
                   children: [
-                    _buildSummaryCard(
-                      'Terdaftar',
-                      _summary['totalRegistered'] ?? 0,
-                      Colors.blue.shade700,
-                      Icons.groups,
-                      'registered',
-                    ),
-                    const SizedBox(width: 10),
-                    _buildSummaryCard(
-                      'Hadir',
-                      _summary['totalPresent'] ?? 0,
-                      Colors.green.shade700,
-                      Icons.how_to_reg,
-                      'present',
-                    ),
+                    _buildSummaryCard('Registered', _summary['totalRegistered'] ?? 0, primaryColor, Icons.groups_rounded, 'registered'),
+                    _buildSummaryCard('Present', _summary['totalPresent'] ?? 0, Colors.teal.shade500, Icons.how_to_reg_rounded, 'present'),
                   ],
                 ),
-                const SizedBox(height: 10),
                 Row(
                   children: [
-                    _buildSummaryCard(
-                      'Terlambat',
-                      _summary['totalLate'] ?? 0,
-                      Colors.orange.shade700,
-                      Icons.timer_off,
-                      'late',
-                    ),
-                    const SizedBox(width: 10),
-                    _buildSummaryCard(
-                      'Absen',
-                      _summary['totalAbsent'] ?? 0,
-                      Colors.red.shade700,
-                      Icons.person_off,
-                      'absent',
-                    ),
+                    _buildSummaryCard('Late', _summary['totalLate'] ?? 0, Colors.orange.shade500, Icons.timer_off_rounded, 'late'),
+                    _buildSummaryCard('Absent', _summary['totalAbsent'] ?? 0, Colors.redAccent, Icons.person_off_rounded, 'absent'),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          
+          const SizedBox(height: 16),
+
+          // DAFTAR RIWAYAT ABSENSI
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? Center(child: CircularProgressIndicator(color: primaryColor))
                 : _logs.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.history_toggle_off,
-                          size: 80,
-                          color: Colors.grey.shade400,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Tidak ada data absensi\npada tanggal $displayRange',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey.shade600),
-                        ),
+                        Icon(Icons.history_toggle_off_rounded, size: 80, color: Colors.grey.shade300),
+                        const SizedBox(height: 16),
+                        Text('No attendance history available\nfor this date.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade500, fontSize: 16)),
                       ],
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                     itemCount: _logs.length,
                     itemBuilder: (context, index) {
                       final log = _logs[index];
-                      DateTime logTime = DateTime.parse(
-                        log['timestamp'],
-                      ).toLocal();
+                      DateTime logTime = DateTime.parse(log['timestamp']).toLocal();
                       bool isLate = logTime.hour >= 8;
 
                       return Dismissible(
@@ -527,114 +426,85 @@ class _LogScreenState extends State<LogScreen> {
                         direction: DismissDirection.endToStart,
                         background: Container(
                           alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          decoration: BoxDecoration(
-                            color: Colors.red,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.delete_forever,
-                            color: Colors.white,
-                            size: 30,
-                          ),
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          decoration: BoxDecoration(color: Colors.red.shade500, borderRadius: BorderRadius.circular(20)),
+                          child: const Icon(Icons.delete_sweep_rounded, color: Colors.white, size: 32),
                         ),
                         confirmDismiss: (direction) async {
                           return await showDialog(
                             context: context,
                             builder: (context) => AlertDialog(
-                              title: const Text(
-                                'Hapus Log?',
-                                style: TextStyle(color: Colors.red),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                              title: Row(
+                                children: [
+                                  Icon(Icons.warning_rounded, color: Colors.red.shade600),
+                                  const SizedBox(width: 8),
+                                  const Text('Delete Log?', style: TextStyle(fontWeight: FontWeight.bold)),
+                                ],
                               ),
-                              content: Text(
-                                'Yakin ingin menghapus riwayat absen ${log['name']} pada ${_formatTime(log['timestamp'])}?',
-                              ),
+                              content: Text('Are you sure you want to delete ${log['name']} absence on ${_formatTime(log['timestamp'])}?'),
                               actions: [
-                                TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, false),
-                                  child: const Text('Batal'),
-                                ),
+                                TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600))),
                                 ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red,
-                                  ),
+                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                                   onPressed: () => Navigator.pop(context, true),
-                                  child: const Text(
-                                    'Hapus',
-                                    style: TextStyle(color: Colors.white),
-                                  ),
+                                  child: const Text('Delete', style: TextStyle(color: Colors.white)),
                                 ),
                               ],
                             ),
                           );
                         },
                         onDismissed: (direction) => _deleteLog(log['id']),
-                        child: Card(
-                          elevation: 2,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
                           ),
                           child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: isLate
-                                  ? Colors.orange.shade100
-                                  : Colors.green.shade100,
-                              child: Icon(
-                                Icons.person,
-                                color: isLate
-                                    ? Colors.orange.shade800
-                                    : Colors.green.shade800,
-                              ),
-                            ),
-                            title: Text(
-                              log['name'],
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            subtitle: Text(
-                              "Tanggal: ${_formatDisplayDate(logTime)}\nSimilarity: ${double.parse(log['similarityScore'].toString()).toStringAsFixed(2)} | EAR: ${double.parse(log['earValue'].toString()).toStringAsFixed(2)}",
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                            trailing: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            leading: Container(
+                              padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: isLate
-                                    ? Colors.orange.shade100
-                                    : Colors.green.shade100,
-                                borderRadius: BorderRadius.circular(20),
+                                color: isLate ? Colors.orange.shade50 : Colors.teal.shade50,
+                                shape: BoxShape.circle,
                               ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _formatTime(log['timestamp']),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: isLate
-                                          ? Colors.orange.shade800
-                                          : Colors.green.shade800,
-                                    ),
+                              child: Icon(
+                                Icons.person_rounded,
+                                color: isLate ? Colors.orange.shade600 : Colors.teal.shade600,
+                              ),
+                            ),
+                            title: Text(log['name'], style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 4.0),
+                              child: Text(
+                                "Date: ${_formatDisplayDate(logTime)}\nSimilarity: ${double.parse(log['similarityScore'].toString()).toStringAsFixed(2)}",
+                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
+                              ),
+                            ),
+                            trailing: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  _formatTime(log['timestamp']),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isLate ? Colors.orange.shade700 : Colors.teal.shade700),
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: isLate ? Colors.orange.shade100 : Colors.teal.shade100,
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                  if (isLate)
-                                    Text(
-                                      'Terlambat',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        color: Colors.orange.shade800,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                ],
-                              ),
+                                  child: Text(
+                                    isLate ? 'Late' : 'On Time',
+                                    style: TextStyle(fontSize: 10, color: isLate ? Colors.orange.shade800 : Colors.teal.shade800, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

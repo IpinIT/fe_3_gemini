@@ -14,10 +14,11 @@ class _FaceListScreenState extends State<FaceListScreen> {
   List<dynamic> _faces = [];
   bool _isLoading = true;
 
-  // HP real, IP Address Laptopmu
-  // final String serverBaseUrl = 'http://10.72.62.78:3000';
-  // Menggunakan IP khusus Emulator Android
-  final String serverBaseUrl = 'http://10.0.2.2:3000';
+  final Color primaryColor = const Color(0xFF526CFF);
+  final Color bgColor = const Color(0xFFF8F9FA);
+
+  // Pastikan menggunakan IP Emulator atau jaringan lokalmu
+  final String serverBaseUrl = 'http://172.20.10.2:3000';
   late String apiUrl;
 
   @override
@@ -25,6 +26,87 @@ class _FaceListScreenState extends State<FaceListScreen> {
     super.initState();
     apiUrl = '$serverBaseUrl/api/faces';
     _fetchFaces();
+  }
+
+  // --- FUNGSI POP-UP SUKSES KONSISTEN ---
+  void _showSuccessDialog(String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false, 
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.green.shade50, shape: BoxShape.circle),
+              child: Icon(Icons.check_circle_outline_rounded, color: Colors.green.shade600, size: 28),
+            ),
+            const SizedBox(width: 12),
+            const Text('Success', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+          ],
+        ),
+        content: Text(
+          message,
+          style: TextStyle(color: Colors.grey.shade700, height: 1.5, fontSize: 15),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          SizedBox(
+            width: double.infinity, 
+            child: ElevatedButton(
+              onPressed: () => Navigator.pop(context), // Tutup dialog
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                padding: const EdgeInsets.symmetric(vertical: 14)
+              ),
+              child: const Text('OK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- FUNGSI POP-UP ERROR KONSISTEN ---
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.red.shade50, shape: BoxShape.circle),
+              child: Icon(Icons.error_outline_rounded, color: Colors.red.shade600, size: 28),
+            ),
+            const SizedBox(width: 12),
+            const Text('Failed', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+          ],
+        ),
+        content: Text(message, style: TextStyle(color: Colors.grey.shade700, height: 1.5, fontSize: 15)),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => Navigator.pop(context), // Tutup dialog error
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryColor,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                padding: const EdgeInsets.symmetric(vertical: 14)
+              ),
+              child: const Text('Close', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // MENGAMBIL DATA (READ)
@@ -39,46 +121,63 @@ class _FaceListScreenState extends State<FaceListScreen> {
           _isLoading = false;
         });
       } else {
-        throw Exception('Gagal mengambil daftar wajah');
+        throw Exception('Failed to retrieve face list');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
+        _showErrorDialog('Error: $e'); // Menggunakan pop-up baru
         setState(() => _isLoading = false);
       }
     }
   }
 
-  // --- FITUR BARU 1: EDIT NAMA (UPDATE) ---
+  // --- FITUR EDIT NAMA (UPDATE) ---
   Future<void> _editFace(int id, String currentName) async {
     TextEditingController nameController = TextEditingController(text: currentName);
 
-    // Tampilkan Pop-up Input
     bool? save = await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Edit Nama Anggota'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('Edit Name', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
         content: TextField(
           controller: nameController,
-          decoration: const InputDecoration(
-            labelText: 'Nama Lengkap Baru',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: 'New Full Name',
+            labelStyle: TextStyle(color: Colors.grey.shade500),
+            prefixIcon: Icon(Icons.edit_rounded, color: primaryColor),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: Colors.grey.shade200),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: primaryColor, width: 1.5),
+            ),
+            filled: true,
+            fillColor: Colors.grey.shade50,
           ),
         ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false), 
+            child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600))
+          ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
-            child: const Text('Simpan', style: TextStyle(color: Colors.white)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryColor,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
+            ),
+            child: const Text('Save', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
 
-    // Jika admin menekan simpan dan teks tidak kosong
     if (save == true && nameController.text.trim().isNotEmpty) {
       try {
         final response = await http.put(
@@ -88,35 +187,55 @@ class _FaceListScreenState extends State<FaceListScreen> {
         );
 
         if (response.statusCode == 200) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Nama berhasil diperbarui!'), backgroundColor: Colors.green),
-          );
-          _fetchFaces(); // Refresh tampilan seketika
+          _fetchFaces(); 
+          // Memanggil pop-up sukses baru
+          _showSuccessDialog('Name successfully updated!');
         } else {
-          throw Exception('Gagal memperbarui data');
+          throw Exception('Failed to update data');
         }
       } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
+        // Memanggil pop-up error baru
+        _showErrorDialog('Error: $e');
       }
     }
   }
 
-  // --- FITUR BARU 2: HAPUS DATA (DELETE) ---
+  // --- FITUR HAPUS DATA (DELETE) ---
   Future<void> _deleteFace(int id, String name) async {
-    // Tampilkan Pop-up Konfirmasi Bahaya
     bool? confirm = await showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Anggota?', style: TextStyle(color: Colors.red)),
-        content: Text('Apakah Anda yakin ingin menghapus data, riwayat absen, dan foto "$name" secara permanen?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(12)),
+              child: Icon(Icons.warning_rounded, color: Colors.red.shade600),
+            ),
+            const SizedBox(width: 12),
+            const Text('Delete Data?', style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Text(
+          'Are you sure you want to permanently delete the data, attendance history, and photo for "$name"?',
+          style: TextStyle(color: Colors.grey.shade700, height: 1.5),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false), 
+            child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600))
+          ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Ya, Hapus', style: TextStyle(color: Colors.white)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade600,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
+            ),
+            child: const Text('Yes, Delete', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -126,17 +245,15 @@ class _FaceListScreenState extends State<FaceListScreen> {
       try {
         final response = await http.delete(Uri.parse('$apiUrl/$id'));
         if (response.statusCode == 200) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Data dan foto berhasil dihapus!'), backgroundColor: Colors.green),
-          );
-          _fetchFaces(); // Refresh tampilan seketika
+          _fetchFaces(); 
+          // Memanggil pop-up sukses baru
+          _showSuccessDialog('Data and photo successfully deleted!');
         } else {
-          throw Exception('Gagal menghapus data');
+          throw Exception('Failed to delete data');
         }
       } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
+        // Memanggil pop-up error baru
+        _showErrorDialog('Error: $e');
       }
     }
   }
@@ -150,58 +267,78 @@ class _FaceListScreenState extends State<FaceListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text('Kelola Anggota', style: TextStyle(color: Colors.white)),
-        backgroundColor: Colors.purple.shade700,
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text('Member List', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 22)),
+        backgroundColor: Colors.white,
+        centerTitle: false,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: primaryColor))
           : _faces.isEmpty
-              ? const Center(child: Text('Belum ada anggota yang terdaftar.'))
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.group_off_rounded, size: 80, color: Colors.grey.shade300),
+                      const SizedBox(height: 16),
+                      Text('No members registered yet.', style: TextStyle(color: Colors.grey.shade500, fontSize: 16)),
+                    ],
+                  ),
+                )
               : GridView.builder(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(20),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2, 
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 0.75, // Disesuaikan agar nama dan menu muat
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: 0.75, 
                   ),
                   itemCount: _faces.length,
                   itemBuilder: (context, index) {
                     final face = _faces[index];
-                    return Card(
-                      elevation: 4,
-                      clipBehavior: Clip.antiAlias,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 15, offset: const Offset(0, 8)),
+                        ],
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Foto Anggota
+                          // Bagian Foto Anggota dengan efek rounded di atas
                           Expanded(
-                            child: Image.network(
-                              _getImageUrl(face['imagePath']),
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => 
-                                  const Icon(Icons.broken_image, size: 50, color: Colors.grey),
+                            child: ClipRRect(
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                              child: Image.network(
+                                _getImageUrl(face['imagePath']),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) => 
+                                    Container(color: Colors.grey.shade100, child: Icon(Icons.broken_image_rounded, size: 40, color: Colors.grey.shade400)),
+                              ),
                             ),
                           ),
-                          // Panel Nama dan Menu Titik Tiga
-                          Container(
-                            color: Colors.black87,
-                            padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2, right: 0),
+                          // Bagian Nama dan Menu
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12, right: 4, top: 8, bottom: 8),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: Text(
                                     face['name'],
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                                    overflow: TextOverflow.ellipsis, // Menyingkat nama panjang dengan ...
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                // Menu Popup untuk Edit dan Delete
                                 PopupMenuButton<String>(
-                                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                                  icon: Icon(Icons.more_vert_rounded, color: Colors.grey.shade600, size: 20),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                  color: Colors.white,
                                   onSelected: (value) {
                                     if (value == 'edit') {
                                       _editFace(face['id'], face['name']);
@@ -210,13 +347,25 @@ class _FaceListScreenState extends State<FaceListScreen> {
                                     }
                                   },
                                   itemBuilder: (context) => [
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'edit',
-                                      child: Row(children: [Icon(Icons.edit, color: Colors.blue, size: 20), SizedBox(width: 10), Text('Edit Nama')]),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.edit_rounded, color: primaryColor, size: 20), 
+                                          const SizedBox(width: 12), 
+                                          const Text('Edit Name', style: TextStyle(fontWeight: FontWeight.w600))
+                                        ]
+                                      ),
                                     ),
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'delete',
-                                      child: Row(children: [Icon(Icons.delete, color: Colors.red, size: 20), SizedBox(width: 10), Text('Hapus', style: TextStyle(color: Colors.red))]),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.delete_rounded, color: Colors.red.shade500, size: 20), 
+                                          const SizedBox(width: 12), 
+                                          Text('Delete', style: TextStyle(color: Colors.red.shade600, fontWeight: FontWeight.w600))
+                                        ]
+                                      ),
                                     ),
                                   ],
                                 ),

@@ -4,127 +4,145 @@ import 'registration_screen.dart';
 import 'attendance_screen.dart';
 import 'log_screen.dart';
 import 'face_list_screen.dart';
-import 'login_screen.dart'; // Untuk fitur Logout
+import 'login_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  final String role; // Menerima data role dari layar Login
-
+  final String role;
   const HomeScreen({super.key, required this.role});
+
+  final Color primaryColor = const Color(0xFF526CFF);
 
   @override
   Widget build(BuildContext context) {
-    // Menentukan teks sapaan berdasarkan role
-    String greeting = role == 'admin' ? 'Dashboard Admin' : 'Dashboard Anggota';
-
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: Text(greeting, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.red.shade800,
-        centerTitle: true,
-        elevation: 4,
+        title: const Text('Dashboard', 
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 22)),
+        backgroundColor: Colors.white,
+        centerTitle: false,
+        elevation: 0,
         actions: [
-          // Tombol Logout di pojok kanan atas
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const LoginScreen()),
-              );
-            },
+            icon: Icon(Icons.logout_rounded, color: Colors.grey.shade800),
+            onPressed: () => Navigator.pushReplacement(
+              context, MaterialPageRoute(builder: (context) => const LoginScreen())),
           )
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24.0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header Section
             Text(
-              'Selamat datang!\nSilakan pilih menu di bawah.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              role == 'admin' ? 'Hello, Admin! 👋' : 'Hallo, Member! 👋',
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.grey.shade900),
             ),
-            const SizedBox(height: 30),
-            
-            // TOMBOL KHUSUS ADMIN
-            if (role == 'admin') ...[
-              _buildMenuButton(
-                context,
-                title: 'Registrasi Wajah',
-                icon: Icons.person_add_alt_1_rounded,
-                color: Colors.blue.shade700,
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (context) => const RegistrationScreen()));
-                },
-              ),
-              const SizedBox(height: 16),
-            ],
-
-            // TOMBOL UNTUK SEMUA ORANG (Admin & User)
-            _buildMenuButton(
-              context,
-              title: 'Absensi (Scan Wajah)',
-              icon: Icons.face_retouching_natural_rounded,
-              color: Colors.green.shade700,
-              onTap: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const AttendanceScreen()));
-              },
+            const SizedBox(height: 8),
+            Text(
+              'Please select today\'s attendance service.',
+              style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 32),
 
-            // TOMBOL KHUSUS ADMIN
-            if (role == 'admin') ...[
-              _buildMenuButton(
-                context,
-                title: 'Log Kehadiran',
-                icon: Icons.history_rounded,
-                color: Colors.orange.shade700,
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (context) => const LogScreen()));
-                },
-              ),
-              const SizedBox(height: 16),
-
-              _buildMenuButton(
-                context,
-                title: 'Daftar Anggota',
-                icon: Icons.groups_rounded,
-                color: Colors.purple.shade700,
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (context) => const FaceListScreen()));
-                },
-              ),
-            ],
+            // Grid Menu
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: 1.1,
+              children: [
+                _buildMenuCard(
+                  context,
+                  title: 'Record Attend',
+                  subtitle: 'Face Scanning',
+                  icon: Icons.face_retouching_natural_rounded,
+                  color: primaryColor,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AttendanceScreen())),
+                ),
+                if (role == 'admin') ...[
+                  _buildMenuCard(
+                    context,
+                    title: 'Enrollment',
+                    subtitle: 'Register New Face',
+                    icon: Icons.person_add_rounded,
+                    color: Colors.orange.shade600,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const RegistrationScreen())),
+                  ),
+                  _buildMenuCard(
+                    context,
+                    title: 'Report',
+                    subtitle: 'Attendance Logs',
+                    icon: Icons.analytics_rounded,
+                    color: Colors.teal.shade600,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const LogScreen())),
+                  ),
+                  _buildMenuCard(
+                    context,
+                    title: 'Members',
+                    subtitle: 'Manage Data',
+                    icon: Icons.groups_rounded,
+                    color: Colors.purple.shade600,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const FaceListScreen())),
+                  ),
+                ],
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 
-  // Fungsi bantuan pembuat tombol
-  Widget _buildMenuButton(BuildContext context, {
-    required String title, 
-    required IconData icon, 
-    required Color color, 
-    required VoidCallback onTap
+  Widget _buildMenuCard(BuildContext context, {
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
   }) {
-    return ElevatedButton.icon(
-      icon: Icon(icon, size: 28, color: Colors.white),
-      label: Text(
-        title, 
-        style: const TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w600),
-      ),
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
-        elevation: 3,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 28),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(subtitle, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+              ],
+            ),
+          ],
+        ),
       ),
-      onPressed: onTap,
     );
   }
 }
