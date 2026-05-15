@@ -18,7 +18,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
   final Color bgColor = const Color(0xFFF8F9FA);
 
   // Pastikan menggunakan IP Emulator atau jaringan lokalmu
-  final String serverBaseUrl = 'http://172.20.10.2:3000';
+  final String serverBaseUrl = 'http://192.168.1.143:3000';
   late String apiUrl;
 
   @override
@@ -32,37 +32,60 @@ class _FaceListScreenState extends State<FaceListScreen> {
   void _showSuccessDialog(String message) {
     showDialog(
       context: context,
-      barrierDismissible: false, 
+      barrierDismissible: false,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.green.shade50, shape: BoxShape.circle),
-              child: Icon(Icons.check_circle_outline_rounded, color: Colors.green.shade600, size: 28),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.check_circle_outline_rounded,
+                color: Colors.green.shade600,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 12),
-            const Text('Success', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+            const Text(
+              'Success',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
           ],
         ),
         content: Text(
           message,
-          style: TextStyle(color: Colors.grey.shade700, height: 1.5, fontSize: 15),
+          style: TextStyle(
+            color: Colors.grey.shade700,
+            height: 1.5,
+            fontSize: 15,
+          ),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           SizedBox(
-            width: double.infinity, 
+            width: double.infinity,
             child: ElevatedButton(
               onPressed: () => Navigator.pop(context), // Tutup dialog
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                padding: const EdgeInsets.symmetric(vertical: 14)
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              child: const Text('OK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+              child: const Text(
+                'OK',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
             ),
           ),
         ],
@@ -81,14 +104,31 @@ class _FaceListScreenState extends State<FaceListScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.red.shade50, shape: BoxShape.circle),
-              child: Icon(Icons.error_outline_rounded, color: Colors.red.shade600, size: 28),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.error_outline_rounded,
+                color: Colors.red.shade600,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 12),
-            const Text('Failed', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+            const Text(
+              'Failed',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
           ],
         ),
-        content: Text(message, style: TextStyle(color: Colors.grey.shade700, height: 1.5, fontSize: 15)),
+        content: Text(
+          message,
+          style: TextStyle(
+            color: Colors.grey.shade700,
+            height: 1.5,
+            fontSize: 15,
+          ),
+        ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           SizedBox(
@@ -98,10 +138,19 @@ class _FaceListScreenState extends State<FaceListScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                padding: const EdgeInsets.symmetric(vertical: 14)
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              child: const Text('Close', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+              child: const Text(
+                'Close',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
             ),
           ),
         ],
@@ -133,13 +182,18 @@ class _FaceListScreenState extends State<FaceListScreen> {
 
   // --- FITUR EDIT NAMA (UPDATE) ---
   Future<void> _editFace(int id, String currentName) async {
-    TextEditingController nameController = TextEditingController(text: currentName);
+    TextEditingController nameController = TextEditingController(
+      text: currentName,
+    );
 
     bool? save = await showDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Edit Name', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+        title: const Text(
+          'Edit Name',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+        ),
         content: TextField(
           controller: nameController,
           decoration: InputDecoration(
@@ -161,18 +215,32 @@ class _FaceListScreenState extends State<FaceListScreen> {
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false), 
-            child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600))
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             ),
-            child: const Text('Save', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Save',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ],
       ),
@@ -187,7 +255,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
         );
 
         if (response.statusCode == 200) {
-          _fetchFaces(); 
+          _fetchFaces();
           // Memanggil pop-up sukses baru
           _showSuccessDialog('Name successfully updated!');
         } else {
@@ -210,11 +278,17 @@ class _FaceListScreenState extends State<FaceListScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Icon(Icons.warning_rounded, color: Colors.red.shade600),
             ),
             const SizedBox(width: 12),
-            const Text('Delete Data?', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text(
+              'Delete Data?',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         content: Text(
@@ -224,18 +298,32 @@ class _FaceListScreenState extends State<FaceListScreen> {
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false), 
-            child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600))
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red.shade600,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10)
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             ),
-            child: const Text('Yes, Delete', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Yes, Delete',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ],
       ),
@@ -245,7 +333,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
       try {
         final response = await http.delete(Uri.parse('$apiUrl/$id'));
         if (response.statusCode == 200) {
-          _fetchFaces(); 
+          _fetchFaces();
           // Memanggil pop-up sukses baru
           _showSuccessDialog('Data and photo successfully deleted!');
         } else {
@@ -269,7 +357,14 @@ class _FaceListScreenState extends State<FaceListScreen> {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text('Member List', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 22)),
+        title: const Text(
+          'Member List',
+          style: TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+          ),
+        ),
         backgroundColor: Colors.white,
         centerTitle: false,
         elevation: 0,
@@ -278,105 +373,159 @@ class _FaceListScreenState extends State<FaceListScreen> {
       body: _isLoading
           ? Center(child: CircularProgressIndicator(color: primaryColor))
           : _faces.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.group_off_rounded, size: 80, color: Colors.grey.shade300),
-                      const SizedBox(height: 16),
-                      Text('No members registered yet.', style: TextStyle(color: Colors.grey.shade500, fontSize: 16)),
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.group_off_rounded,
+                    size: 80,
+                    color: Colors.grey.shade300,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No members registered yet.',
+                    style: TextStyle(color: Colors.grey.shade500, fontSize: 16),
+                  ),
+                ],
+              ),
+            )
+          : GridView.builder(
+              padding: const EdgeInsets.all(20),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 0.75,
+              ),
+              itemCount: _faces.length,
+              itemBuilder: (context, index) {
+                final face = _faces[index];
+                return Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
+                      ),
                     ],
                   ),
-                )
-              : GridView.builder(
-                  padding: const EdgeInsets.all(20),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2, 
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 0.75, 
-                  ),
-                  itemCount: _faces.length,
-                  itemBuilder: (context, index) {
-                    final face = _faces[index];
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 15, offset: const Offset(0, 8)),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Bagian Foto Anggota dengan efek rounded di atas
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                              child: Image.network(
-                                _getImageUrl(face['imagePath']),
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => 
-                                    Container(color: Colors.grey.shade100, child: Icon(Icons.broken_image_rounded, size: 40, color: Colors.grey.shade400)),
-                              ),
-                            ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Bagian Foto Anggota dengan efek rounded di atas
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(20),
                           ),
-                          // Bagian Nama dan Menu
-                          Padding(
-                            padding: const EdgeInsets.only(left: 12, right: 4, top: 8, bottom: 8),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    face['name'],
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                          child: Image.network(
+                            _getImageUrl(face['imagePath']),
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Container(
+                                  color: Colors.grey.shade100,
+                                  child: Icon(
+                                    Icons.broken_image_rounded,
+                                    size: 40,
+                                    color: Colors.grey.shade400,
                                   ),
                                 ),
-                                PopupMenuButton<String>(
-                                  icon: Icon(Icons.more_vert_rounded, color: Colors.grey.shade600, size: 20),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                  color: Colors.white,
-                                  onSelected: (value) {
-                                    if (value == 'edit') {
-                                      _editFace(face['id'], face['name']);
-                                    } else if (value == 'delete') {
-                                      _deleteFace(face['id'], face['name']);
-                                    }
-                                  },
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                      value: 'edit',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.edit_rounded, color: primaryColor, size: 20), 
-                                          const SizedBox(width: 12), 
-                                          const Text('Edit Name', style: TextStyle(fontWeight: FontWeight.w600))
-                                        ]
+                          ),
+                        ),
+                      ),
+                      // Bagian Nama dan Menu
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          left: 12,
+                          right: 4,
+                          top: 8,
+                          bottom: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                face['name'],
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: Colors.black87,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            PopupMenuButton<String>(
+                              icon: Icon(
+                                Icons.more_vert_rounded,
+                                color: Colors.grey.shade600,
+                                size: 20,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              color: Colors.white,
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  _editFace(face['id'], face['name']);
+                                } else if (value == 'delete') {
+                                  _deleteFace(face['id'], face['name']);
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.edit_rounded,
+                                        color: primaryColor,
+                                        size: 20,
                                       ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.delete_rounded, color: Colors.red.shade500, size: 20), 
-                                          const SizedBox(width: 12), 
-                                          Text('Delete', style: TextStyle(color: Colors.red.shade600, fontWeight: FontWeight.w600))
-                                        ]
+                                      const SizedBox(width: 12),
+                                      const Text(
+                                        'Edit Name',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.delete_rounded,
+                                        color: Colors.red.shade500,
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Text(
+                                        'Delete',
+                                        style: TextStyle(
+                                          color: Colors.red.shade600,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
-                          )
-                        ],
+                          ],
+                        ),
                       ),
-                    );
-                  },
-                ),
+                    ],
+                  ),
+                );
+              },
+            ),
     );
   }
 }

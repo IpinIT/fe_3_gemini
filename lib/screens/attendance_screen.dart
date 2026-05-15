@@ -7,7 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:http/http.dart' as http;
-import '../main.dart'; 
+import '../main.dart';
+import '../widgets/camera_capture_view.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -19,11 +20,11 @@ class AttendanceScreen extends StatefulWidget {
 class _AttendanceScreenState extends State<AttendanceScreen> {
   CameraController? _cameraController;
   final Color primaryColor = const Color(0xFF526CFF);
-  
+
   final FaceDetector _faceDetector = FaceDetector(
     options: FaceDetectorOptions(
-      enableContours: true, 
-      enableClassification: false, 
+      enableContours: true,
+      enableClassification: false,
       enableLandmarks: true,
       enableTracking: true,
       performanceMode: FaceDetectorMode.fast,
@@ -33,15 +34,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _isProcessing = false;
   bool _isCapturing = false;
   String _statusText = "Turn your face into the circle";
-  
+
   bool _isBlinking = false;
-  int _consecutiveBlinkFrames = 0; 
-  final int _blinkThresholdFrames = 2; 
+  int _consecutiveBlinkFrames = 0;
+  final int _blinkThresholdFrames = 2;
 
   // Variabel baru untuk menampilkan EAR Real-time
   double _currentEAR = 0.0;
 
-  final String serverUrl = 'http://172.20.10.2:3000/api/recognize';
+  final String serverUrl = 'http://192.168.1.143:3000/api/recognize';
 
   @override
   void initState() {
@@ -57,20 +58,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     _cameraController = CameraController(
       frontCamera,
-      ResolutionPreset.medium, 
+      ResolutionPreset.medium,
       enableAudio: false,
-      imageFormatGroup: Platform.isAndroid ? ImageFormatGroup.nv21 : ImageFormatGroup.bgra8888,
+      imageFormatGroup: Platform.isAndroid
+          ? ImageFormatGroup.nv21
+          : ImageFormatGroup.bgra8888,
     );
 
     await _cameraController!.initialize();
     if (!mounted) return;
-    
+
     _cameraController!.startImageStream((CameraImage image) {
       if (!_isProcessing && !_isCapturing) {
         _processCameraImage(image);
       }
     });
-    
+
     setState(() {});
   }
 
@@ -83,10 +86,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       }
       final bytes = allBytes.done().buffer.asUint8List();
 
-      final Size imageSize = Size(image.width.toDouble(), image.height.toDouble());
-      final imageRotation = InputImageRotationValue.fromRawValue(
-          _cameraController!.description.sensorOrientation) ?? InputImageRotation.rotation270deg;
-      final inputImageFormat = InputImageFormatValue.fromRawValue(image.format.raw) ?? InputImageFormat.nv21;
+      final Size imageSize = Size(
+        image.width.toDouble(),
+        image.height.toDouble(),
+      );
+      final imageRotation =
+          InputImageRotationValue.fromRawValue(
+            _cameraController!.description.sensorOrientation,
+          ) ??
+          InputImageRotation.rotation270deg;
+      final inputImageFormat =
+          InputImageFormatValue.fromRawValue(image.format.raw) ??
+          InputImageFormat.nv21;
 
       final inputImageData = InputImageMetadata(
         size: imageSize,
@@ -95,7 +106,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         bytesPerRow: image.planes[0].bytesPerRow,
       );
 
-      final inputImage = InputImage.fromBytes(bytes: bytes, metadata: inputImageData);
+      final inputImage = InputImage.fromBytes(
+        bytes: bytes,
+        metadata: inputImageData,
+      );
       await _checkFaceAndLiveness(inputImage, imageSize);
     } catch (e) {
       debugPrint("Error processing image: $e");
@@ -111,10 +125,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   double _calculateEAR(FaceContour? eyeContour) {
     if (eyeContour == null || eyeContour.points.isEmpty) return 0.0;
     List<Point<int>> pts = eyeContour.points;
-    if (pts.length < 16) return 0.0; 
+    if (pts.length < 16) return 0.0;
 
-    Point<int> p1 = pts[0]; Point<int> p2 = pts[4]; Point<int> p3 = pts[3];  
-    Point<int> p4 = pts[8]; Point<int> p5 = pts[13]; Point<int> p6 = pts[12]; 
+    Point<int> p1 = pts[0];
+    Point<int> p2 = pts[4];
+    Point<int> p3 = pts[3];
+    Point<int> p4 = pts[8];
+    Point<int> p5 = pts[13];
+    Point<int> p6 = pts[12];
 
     double vertical1 = _euclideanDistance(p2, p6);
     double vertical2 = _euclideanDistance(p3, p5);
@@ -123,7 +141,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return horizontal == 0 ? 0.0 : (vertical1 + vertical2) / (2.0 * horizontal);
   }
 
-  Future<void> _checkFaceAndLiveness(InputImage inputImage, Size imageSize) async {
+  Future<void> _checkFaceAndLiveness(
+    InputImage inputImage,
+    Size imageSize,
+  ) async {
     final faces = await _faceDetector.processImage(inputImage);
 
     if (faces.isEmpty) {
@@ -139,18 +160,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     final face = faces.first;
     final Rect boundingBox = face.boundingBox;
-    final double centerX = imageSize.height / 2; 
-    final double centerY = imageSize.width / 2;  
+    final double centerX = imageSize.width / 2;
+    final double centerY = imageSize.height / 2;
 
     final double faceCenterX = boundingBox.center.dx;
     final double faceCenterY = boundingBox.center.dy;
 
-    final double toleranceX = imageSize.height * 0.20;
-    final double toleranceY = imageSize.width * 0.20;
+    final double toleranceX = imageSize.width * 0.20;
+    final double toleranceY = imageSize.height * 0.20;
 
-    bool isCentered = (faceCenterX - centerX).abs() < toleranceX && 
-                      (faceCenterY - centerY).abs() < toleranceY;
-    bool isLargeEnough = boundingBox.height > (imageSize.width * 0.35);
+    bool isCentered =
+        (faceCenterX - centerX).abs() < toleranceX &&
+        (faceCenterY - centerY).abs() < toleranceY;
+    bool isLargeEnough = boundingBox.height > (imageSize.height * 0.35);
 
     if (!isCentered) {
       _updateStatus("Position your face in the center");
@@ -179,8 +201,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       } else if (earValue > 0.20 && _isBlinking) {
         _isBlinking = false;
         _consecutiveBlinkFrames = 0;
-        _isCapturing = true; 
-        
+        _isCapturing = true;
+
         await _cameraController!.stopImageStream();
         final XFile imageFile = await _cameraController!.takePicture();
         await _submitAttendance(imageFile, earValue);
@@ -204,6 +226,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Future<void> _submitAttendance(XFile imageFile, double earValue) async {
+    // Tampilkan loading modern
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -213,7 +236,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           children: [
             CircularProgressIndicator(color: primaryColor),
             const SizedBox(width: 20),
-            const Text("Recognizing faces...", style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text(
+              "Recognizing faces...",
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),
@@ -221,7 +247,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
     try {
       var request = http.MultipartRequest('POST', Uri.parse(serverUrl));
-      request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
+      request.files.add(
+        await http.MultipartFile.fromPath('image', imageFile.path),
+      );
       request.fields['earValue'] = earValue.toString();
 
       var response = await request.send();
@@ -229,39 +257,53 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       var result = jsonDecode(responseData.body);
 
       if (!mounted) return;
-      Navigator.pop(context); 
+      Navigator.pop(context); // Tutup loading
 
       if (response.statusCode == 200 && result['success'] == true) {
-        // Ambil nilai distance dari backend
-        double distance = result['data']['distance']; 
-        
+        // [DEBUGGER FIX] Ambil distance dari dalam object 'data' untuk kasus Sukses
+        double? dist =
+            result['data'] != null && result['data']['distance'] != null
+            ? double.tryParse(result['data']['distance'].toString())
+            : null;
+
+        String distText = dist != null
+            ? '\n\nEuclidean Distance: ${dist.toStringAsFixed(3)}\n(Threshold < 0.4)'
+            : '';
+
         _showResultDialog(
           isSuccess: true,
           title: 'Attendance Successful!',
-          // Tambahkan nilai Euclidean ke dalam pesan
-          message: 'Hello, ${result['data']['name']}.\n\nEuclidean Distance: ${distance.toStringAsFixed(3)}\n(Threshold < 0.4)',
+          message: 'Hello, ${result['data']['name']}.$distText',
           color: Colors.green.shade600,
           icon: Icons.check_circle_outline_rounded,
         );
       } else {
-        // Ambil nilai distance jika ditolak (jika ada)
-        String distText = result['distance'] != null ? '\n\nDistance: ${result['distance'].toStringAsFixed(3)}' : '';
-        
+        // [DEBUGGER FIX] Ambil distance dari luar (root level) untuk kasus Gagal/Wajah Asing
+        double? dist = result['distance'] != null
+            ? double.tryParse(result['distance'].toString())
+            : null;
+
+        String distText = dist != null
+            ? '\n\nEuclidean Distance: ${dist.toStringAsFixed(3)}\n(Threshold < 0.4)'
+            : '';
+
         _showResultDialog(
           isSuccess: false,
           title: 'Face Not Recognized',
-          message: '${result['message'] ?? 'Please make sure your face is registered in the system.'}$distText',
+          message:
+              '${result['message'] ?? 'Please make sure your face is registered in the system.'}$distText',
           color: Colors.red.shade600,
           icon: Icons.error_outline_rounded,
         );
       }
     } catch (e) {
       if (mounted) {
-        Navigator.pop(context); 
+        Navigator.pop(context); // Tutup loading
         _showResultDialog(
           isSuccess: false,
           title: 'Server Issue',
-          message: 'Unable to connect to the server. Please check your network connection.',
+          message:
+              'Unable to connect to the server. Please check your network connection.',
           color: Colors.orange.shade600,
           icon: Icons.wifi_off_rounded,
         );
@@ -270,11 +312,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   void _showResultDialog({
-    required bool isSuccess, 
-    required String title, 
-    required String message, 
-    required Color color, 
-    required IconData icon
+    required bool isSuccess,
+    required String title,
+    required String message,
+    required Color color,
+    required IconData icon,
   }) {
     showDialog(
       context: context,
@@ -287,9 +329,21 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           children: [
             Icon(icon, size: 80, color: color),
             const SizedBox(height: 16),
-            Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Colors.grey.shade700)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+            ),
           ],
         ),
         actionsAlignment: MainAxisAlignment.center,
@@ -301,18 +355,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               foregroundColor: isSuccess ? Colors.white : Colors.grey.shade800,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             onPressed: () {
-              Navigator.pop(context); 
+              Navigator.pop(context);
               if (isSuccess) {
-                Navigator.pop(context); 
+                Navigator.pop(context);
               } else {
-                _resetCamera(); 
+                _resetCamera();
               }
             },
-            child: Text(isSuccess ? 'Done' : 'Try Again', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          )
+            child: Text(
+              isSuccess ? 'Done' : 'Try Again',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ),
         ],
       ),
     );
@@ -345,17 +404,21 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('Record Attendance', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Record Attendance',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       extendBodyBehindAppBar: true,
-      body: Stack(
-        fit: StackFit.expand,
+      body: CameraCaptureView(
+        controller: _cameraController!,
+        primaryColor: primaryColor,
+        overlayOpacity: 0.65,
+        strokeOpacity: 0.8,
         children: [
-          CameraPreview(_cameraController!),
-          CustomPaint(painter: HoleOverlayPainter()),
           Positioned(
             bottom: 80,
             left: 30,
@@ -363,34 +426,47 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.95),
+                color: Colors.white.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 20, offset: const Offset(0, 10)),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
                 ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    _statusText.contains("Blink") ? Icons.remove_red_eye_rounded : Icons.face_rounded, 
-                    color: _statusText.contains("Blink") ? Colors.green.shade600 : primaryColor,
-                    size: 32
+                    _statusText.contains("Blink")
+                        ? Icons.remove_red_eye_rounded
+                        : Icons.face_rounded,
+                    color: _statusText.contains("Blink")
+                        ? Colors.green.shade600
+                        : primaryColor,
+                    size: 32,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     _statusText,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: _statusText.contains("Blink") ? Colors.green.shade700 : primaryColor, 
-                      fontSize: 16, 
-                      fontWeight: FontWeight.bold
+                      color: _statusText.contains("Blink")
+                          ? Colors.green.shade700
+                          : primaryColor,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 8),
                   // MENAMPILKAN NILAI EAR REALTIME
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade200,
                       borderRadius: BorderRadius.circular(12),
@@ -398,10 +474,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                     child: Text(
                       'Real-time EAR: ${_currentEAR.toStringAsFixed(3)}',
                       style: TextStyle(
-                        color: Colors.grey.shade800, 
-                        fontSize: 12, 
+                        color: Colors.grey.shade800,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        fontFamily: 'monospace' // Font ala coding biar makin ilmiah
+                        fontFamily:
+                            'monospace', // Font ala coding biar makin ilmiah
                       ),
                     ),
                   ),
@@ -413,23 +490,4 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       ),
     );
   }
-}
-
-class HoleOverlayPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final backgroundPaint = Paint()..color = Colors.black.withOpacity(0.65);
-    final rect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height / 2.2), 
-      width: size.width * 0.7,  
-      height: size.height * 0.45, 
-    );
-    canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawRect(Offset.zero & size, backgroundPaint);
-    canvas.drawOval(rect, Paint()..blendMode = BlendMode.clear);
-    canvas.drawOval(rect, Paint()..color = const Color(0xFF526CFF).withOpacity(0.8)..style = PaintingStyle.stroke..strokeWidth = 3.5);
-    canvas.restore();
-  }
-  @override
-  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

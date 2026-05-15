@@ -7,7 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:http/http.dart' as http;
-import '../main.dart'; 
+import '../main.dart';
+import '../widgets/camera_capture_view.dart';
 
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({super.key});
@@ -19,11 +20,11 @@ class RegistrationScreen extends StatefulWidget {
 class _RegistrationScreenState extends State<RegistrationScreen> {
   CameraController? _cameraController;
   final Color primaryColor = const Color(0xFF526CFF);
-  
+
   final FaceDetector _faceDetector = FaceDetector(
     options: FaceDetectorOptions(
-      enableContours: true, 
-      enableClassification: false, 
+      enableContours: true,
+      enableClassification: false,
       enableLandmarks: true,
       enableTracking: true,
       performanceMode: FaceDetectorMode.fast,
@@ -33,15 +34,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   bool _isProcessing = false;
   bool _isCapturing = false;
   String _statusText = "Turn your face into the circle";
-  
+
   bool _isBlinking = false;
-  int _consecutiveBlinkFrames = 0; 
-  final int _blinkThresholdFrames = 2; 
+  int _consecutiveBlinkFrames = 0;
+  final int _blinkThresholdFrames = 2;
 
   // Variabel baru untuk menampilkan EAR Real-time
   double _currentEAR = 0.0;
 
-  final String serverUrl = 'http://172.20.10.2:3000/api/register';
+  final String serverUrl = 'http://192.168.1.143:3000/api/register';
 
   @override
   void initState() {
@@ -57,20 +58,22 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
     _cameraController = CameraController(
       frontCamera,
-      ResolutionPreset.medium, 
+      ResolutionPreset.medium,
       enableAudio: false,
-      imageFormatGroup: Platform.isAndroid ? ImageFormatGroup.nv21 : ImageFormatGroup.bgra8888,
+      imageFormatGroup: Platform.isAndroid
+          ? ImageFormatGroup.nv21
+          : ImageFormatGroup.bgra8888,
     );
 
     await _cameraController!.initialize();
     if (!mounted) return;
-    
+
     _cameraController!.startImageStream((CameraImage image) {
       if (!_isProcessing && !_isCapturing) {
         _processCameraImage(image);
       }
     });
-    
+
     setState(() {});
   }
 
@@ -83,10 +86,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       }
       final bytes = allBytes.done().buffer.asUint8List();
 
-      final Size imageSize = Size(image.width.toDouble(), image.height.toDouble());
-      final imageRotation = InputImageRotationValue.fromRawValue(
-          _cameraController!.description.sensorOrientation) ?? InputImageRotation.rotation270deg;
-      final inputImageFormat = InputImageFormatValue.fromRawValue(image.format.raw) ?? InputImageFormat.nv21;
+      final Size imageSize = Size(
+        image.width.toDouble(),
+        image.height.toDouble(),
+      );
+      final imageRotation =
+          InputImageRotationValue.fromRawValue(
+            _cameraController!.description.sensorOrientation,
+          ) ??
+          InputImageRotation.rotation270deg;
+      final inputImageFormat =
+          InputImageFormatValue.fromRawValue(image.format.raw) ??
+          InputImageFormat.nv21;
 
       final inputImageData = InputImageMetadata(
         size: imageSize,
@@ -95,7 +106,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         bytesPerRow: image.planes[0].bytesPerRow,
       );
 
-      final inputImage = InputImage.fromBytes(bytes: bytes, metadata: inputImageData);
+      final inputImage = InputImage.fromBytes(
+        bytes: bytes,
+        metadata: inputImageData,
+      );
       await _checkFaceAndLiveness(inputImage, imageSize);
     } catch (e) {
       debugPrint("Error processing image: $e");
@@ -111,10 +125,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   double _calculateEAR(FaceContour? eyeContour) {
     if (eyeContour == null || eyeContour.points.isEmpty) return 0.0;
     List<Point<int>> pts = eyeContour.points;
-    if (pts.length < 16) return 0.0; 
+    if (pts.length < 16) return 0.0;
 
-    Point<int> p1 = pts[0]; Point<int> p2 = pts[4]; Point<int> p3 = pts[3];  
-    Point<int> p4 = pts[8]; Point<int> p5 = pts[13]; Point<int> p6 = pts[12]; 
+    Point<int> p1 = pts[0];
+    Point<int> p2 = pts[4];
+    Point<int> p3 = pts[3];
+    Point<int> p4 = pts[8];
+    Point<int> p5 = pts[13];
+    Point<int> p6 = pts[12];
 
     double vertical1 = _euclideanDistance(p2, p6);
     double vertical2 = _euclideanDistance(p3, p5);
@@ -123,7 +141,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     return horizontal == 0 ? 0.0 : (vertical1 + vertical2) / (2.0 * horizontal);
   }
 
-  Future<void> _checkFaceAndLiveness(InputImage inputImage, Size imageSize) async {
+  Future<void> _checkFaceAndLiveness(
+    InputImage inputImage,
+    Size imageSize,
+  ) async {
     final faces = await _faceDetector.processImage(inputImage);
 
     if (faces.isEmpty) {
@@ -139,18 +160,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
     final face = faces.first;
     final Rect boundingBox = face.boundingBox;
-    final double centerX = imageSize.height / 2; 
-    final double centerY = imageSize.width / 2;  
+    final double centerX = imageSize.width / 2;
+    final double centerY = imageSize.height / 2;
 
     final double faceCenterX = boundingBox.center.dx;
     final double faceCenterY = boundingBox.center.dy;
 
-    final double toleranceX = imageSize.height * 0.20;
-    final double toleranceY = imageSize.width * 0.20;
+    final double toleranceX = imageSize.width * 0.20;
+    final double toleranceY = imageSize.height * 0.20;
 
-    bool isCentered = (faceCenterX - centerX).abs() < toleranceX && 
-                      (faceCenterY - centerY).abs() < toleranceY;
-    bool isLargeEnough = boundingBox.height > (imageSize.width * 0.35);
+    bool isCentered =
+        (faceCenterX - centerX).abs() < toleranceX &&
+        (faceCenterY - centerY).abs() < toleranceY;
+    bool isLargeEnough = boundingBox.height > (imageSize.height * 0.35);
 
     if (!isCentered) {
       _updateStatus("Position your face in the center");
@@ -178,12 +200,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       } else if (earValue > 0.20 && _isBlinking) {
         _isBlinking = false;
         _consecutiveBlinkFrames = 0;
-        _isCapturing = true; 
+        _isCapturing = true;
         await _cameraController!.stopImageStream();
         await _showNameInputDialog();
       } else {
-        if (earValue > 0.20) _consecutiveBlinkFrames = 0;
-        if (!_isBlinking) _updateStatus("Position is good! Now BLINK to capture");
+        if (earValue > 0.20) {
+          _consecutiveBlinkFrames = 0;
+        }
+        if (!_isBlinking) {
+          _updateStatus("Position is good! Now BLINK to capture");
+        }
       }
     }
   }
@@ -211,15 +237,22 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        title: const Text('Face Successfully Captured!', 
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+        title: const Text(
+          'Face Successfully Captured!',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: Image.file(File(imageFile.path), height: 180, width: double.infinity, fit: BoxFit.cover),
+                child: Image.file(
+                  File(imageFile.path),
+                  height: 180,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
               ),
               const SizedBox(height: 24),
               TextField(
@@ -243,18 +276,32 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             ],
           ),
         ),
-        actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        actionsPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
         actions: [
           TextButton(
-            onPressed: () { Navigator.pop(context); _resetCamera(); },
-            child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
+            onPressed: () {
+              Navigator.pop(context);
+              _resetCamera();
+            },
+            child: Text(
+              'Cancel',
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: primaryColor,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             onPressed: () {
@@ -263,7 +310,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 _submitRegistration(nameController.text.trim(), imageFile);
               }
             },
-            child: const Text('Register', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Register',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -281,7 +331,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     try {
       var request = http.MultipartRequest('POST', Uri.parse(serverUrl));
       request.fields['name'] = name;
-      request.files.add(await http.MultipartFile.fromPath('image', imageFile.path));
+      request.files.add(
+        await http.MultipartFile.fromPath('image', imageFile.path),
+      );
 
       var response = await request.send();
       var responseData = await http.Response.fromStream(response);
@@ -309,28 +361,42 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   void _showSuccessDialog(String message) {
     showDialog(
       context: context,
-      barrierDismissible: false, 
+      barrierDismissible: false,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.green.shade50, shape: BoxShape.circle),
-              child: Icon(Icons.check_circle_outline_rounded, color: Colors.green.shade600, size: 28),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.check_circle_outline_rounded,
+                color: Colors.green.shade600,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 12),
-            const Text('Success', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+            const Text(
+              'Success',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
           ],
         ),
         content: Text(
           message,
-          style: TextStyle(color: Colors.grey.shade700, height: 1.5, fontSize: 15),
+          style: TextStyle(
+            color: Colors.grey.shade700,
+            height: 1.5,
+            fontSize: 15,
+          ),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           SizedBox(
-            width: double.infinity, 
+            width: double.infinity,
             child: ElevatedButton(
               onPressed: () {
                 Navigator.pop(context); // Tutup dialog sukses
@@ -339,10 +405,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                padding: const EdgeInsets.symmetric(vertical: 14)
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              child: const Text('Done', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+              child: const Text(
+                'Done',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
             ),
           ),
         ],
@@ -361,14 +436,31 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: Colors.red.shade50, shape: BoxShape.circle),
-              child: Icon(Icons.error_outline_rounded, color: Colors.red.shade600, size: 28),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.error_outline_rounded,
+                color: Colors.red.shade600,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 12),
-            const Text('Error', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+            const Text(
+              'Error',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
           ],
         ),
-        content: Text(message, style: TextStyle(color: Colors.grey.shade700, height: 1.5, fontSize: 15)),
+        content: Text(
+          message,
+          style: TextStyle(
+            color: Colors.grey.shade700,
+            height: 1.5,
+            fontSize: 15,
+          ),
+        ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
           SizedBox(
@@ -381,10 +473,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                padding: const EdgeInsets.symmetric(vertical: 14)
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              child: const Text('Try Again', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+              child: const Text(
+                'Try Again',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
             ),
           ),
         ],
@@ -419,17 +520,21 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('Face Enrollment', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Face Enrollment',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       extendBodyBehindAppBar: true,
-      body: Stack(
-        fit: StackFit.expand,
+      body: CameraCaptureView(
+        controller: _cameraController!,
+        primaryColor: primaryColor,
+        overlayOpacity: 0.6,
+        strokeOpacity: 0.5,
         children: [
-          CameraPreview(_cameraController!),
-          CustomPaint(painter: HoleOverlayPainter()),
           Positioned(
             bottom: 80,
             left: 30,
@@ -437,10 +542,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.withValues(alpha: 0.9),
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10)),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
                 ],
               ),
               child: Column(
@@ -449,11 +558,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   Text(
                     _statusText,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: primaryColor,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade200,
                       borderRadius: BorderRadius.circular(12),
@@ -461,10 +577,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     child: Text(
                       'Real-time EAR: ${_currentEAR.toStringAsFixed(3)}',
                       style: TextStyle(
-                        color: Colors.grey.shade800, 
-                        fontSize: 12, 
+                        color: Colors.grey.shade800,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        fontFamily: 'monospace' 
+                        fontFamily: 'monospace',
                       ),
                     ),
                   ),
@@ -476,23 +592,4 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       ),
     );
   }
-}
-
-class HoleOverlayPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final backgroundPaint = Paint()..color = Colors.black.withOpacity(0.6);
-    final rect = Rect.fromCenter(
-      center: Offset(size.width / 2, size.height / 2.2), 
-      width: size.width * 0.7,  
-      height: size.height * 0.45, 
-    );
-    canvas.saveLayer(Offset.zero & size, Paint());
-    canvas.drawRect(Offset.zero & size, backgroundPaint);
-    canvas.drawOval(rect, Paint()..blendMode = BlendMode.clear);
-    canvas.drawOval(rect, Paint()..color = const Color(0xFF526CFF).withOpacity(0.5)..style = PaintingStyle.stroke..strokeWidth = 3);
-    canvas.restore();
-  }
-  @override
-  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }
