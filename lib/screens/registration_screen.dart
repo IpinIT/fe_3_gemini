@@ -1,4 +1,3 @@
-// lib/screens/registration_screen.dart
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -357,7 +356,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     }
   }
 
-  // --- FUNGSI POP-UP SUKSES ---
+  // FUNGSI POP-UP SUKSES
   void _showSuccessDialog(String message) {
     showDialog(
       context: context,
@@ -425,7 +424,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     );
   }
 
-  // --- FUNGSI POP-UP ERROR ---
+  // FUNGSI POP-UP ERROR
   void _showErrorDialog(String message) {
     showDialog(
       context: context,

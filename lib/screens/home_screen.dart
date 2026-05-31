@@ -1,4 +1,3 @@
-// lib/screens/home_screen.dart
 import 'package:flutter/material.dart';
 import 'registration_screen.dart';
 import 'attendance_screen.dart';
@@ -17,8 +16,14 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text('Dashboard', 
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 22)),
+        title: const Text(
+          'Dashboard',
+          style: TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+          ),
+        ),
         backgroundColor: Colors.white,
         centerTitle: false,
         elevation: 0,
@@ -26,8 +31,10 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             icon: Icon(Icons.logout_rounded, color: Colors.grey.shade800),
             onPressed: () => Navigator.pushReplacement(
-              context, MaterialPageRoute(builder: (context) => const LoginScreen())),
-          )
+              context,
+              MaterialPageRoute(builder: (context) => const LoginScreen()),
+            ),
+          ),
         ],
       ),
       body: SingleChildScrollView(
@@ -38,7 +45,11 @@ class HomeScreen extends StatelessWidget {
             // Header Section
             Text(
               role == 'admin' ? 'Hello, Admin! 👋' : 'Hallo, Member! 👋',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.grey.shade900),
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey.shade900,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -62,7 +73,12 @@ class HomeScreen extends StatelessWidget {
                   subtitle: 'Face Scanning',
                   icon: Icons.face_retouching_natural_rounded,
                   color: primaryColor,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AttendanceScreen())),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AttendanceScreen(),
+                    ),
+                  ),
                 ),
                 if (role == 'admin') ...[
                   _buildMenuCard(
@@ -71,7 +87,12 @@ class HomeScreen extends StatelessWidget {
                     subtitle: 'Register New Face',
                     icon: Icons.person_add_rounded,
                     color: Colors.orange.shade600,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const RegistrationScreen())),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const RegistrationScreen(),
+                      ),
+                    ),
                   ),
                   _buildMenuCard(
                     context,
@@ -79,7 +100,12 @@ class HomeScreen extends StatelessWidget {
                     subtitle: 'Attendance Logs',
                     icon: Icons.analytics_rounded,
                     color: Colors.teal.shade600,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const LogScreen())),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const LogScreen(),
+                      ),
+                    ),
                   ),
                   _buildMenuCard(
                     context,
@@ -87,7 +113,12 @@ class HomeScreen extends StatelessWidget {
                     subtitle: 'Manage Data',
                     icon: Icons.groups_rounded,
                     color: Colors.purple.shade600,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const FaceListScreen())),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const FaceListScreen(),
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -98,7 +129,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMenuCard(BuildContext context, {
+  Widget _buildMenuCard(
+    BuildContext context, {
     required String title,
     required String subtitle,
     required IconData icon,
@@ -136,8 +168,17 @@ class HomeScreen extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                Text(subtitle, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                ),
               ],
             ),
           ],

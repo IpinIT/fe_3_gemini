@@ -1,4 +1,3 @@
-// lib/main.dart
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'screens/splash_screen.dart'; // Import Splash Screen
@@ -35,9 +34,9 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: primaryColor),
         useMaterial3: true,
         fontFamily:
-            'Roboto', // Bisa disesuaikan jika Anda memakai custom font seperti Poppins
+            'Roboto', // custom font, pastikan sudah ditambahkan di pubspec.yaml dan folder assets/fonts
       ),
-      home: const SplashScreen(), // UBAH BAGIAN INI MENJADI SPLASH SCREEN
+      home: const SplashScreen(),
     );
   }
 }

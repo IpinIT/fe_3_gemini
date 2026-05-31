@@ -1,4 +1,3 @@
-// lib/screens/login_screen.dart
 import 'package:flutter/material.dart';
 import 'home_screen.dart';
 
@@ -20,18 +19,26 @@ class _LoginScreenState extends State<LoginScreen> {
     String username = _usernameController.text.trim();
     String password = _passwordController.text.trim();
 
-    // Logika Login Sukses -> Langsung pindah layar tanpa notifikasi ekstra
+    // Logika Login Sukses > Langsung mengarahkan ke home screen sesuai role
     if (username == 'admin' && password == 'admin123') {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen(role: 'admin')));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const HomeScreen(role: 'admin'),
+        ),
+      );
     } else if (username == 'user' && password == 'user123') {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen(role: 'user')));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen(role: 'user')),
+      );
     } else {
-      // Logika Login Gagal -> Panggil fungsi Pop-up Error
+      // Logika Login Gagal > Panggil fungsi Pop-up Error
       _showErrorDialog();
     }
   }
 
-  // --- FUNGSI POP-UP ERROR LOGIN ---
+  // FUNGSI POP-UP ERROR LOGIN
   void _showErrorDialog() {
     showDialog(
       context: context,
@@ -43,18 +50,29 @@ class _LoginScreenState extends State<LoginScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.red.shade50, 
-                shape: BoxShape.circle
+                color: Colors.red.shade50,
+                shape: BoxShape.circle,
               ),
-              child: Icon(Icons.error_outline_rounded, color: Colors.red.shade600, size: 28),
+              child: Icon(
+                Icons.error_outline_rounded,
+                color: Colors.red.shade600,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 12),
-            const Text('Login Failed', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+            const Text(
+              'Login Failed',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
           ],
         ),
         content: Text(
           'The username or password you entered is incorrect. Please check and try again.',
-          style: TextStyle(color: Colors.grey.shade700, height: 1.5, fontSize: 15),
+          style: TextStyle(
+            color: Colors.grey.shade700,
+            height: 1.5,
+            fontSize: 15,
+          ),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
@@ -65,10 +83,19 @@ class _LoginScreenState extends State<LoginScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                padding: const EdgeInsets.symmetric(vertical: 14)
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              child: const Text('Try Again', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+              child: const Text(
+                'Try Again',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
             ),
           ),
         ],
@@ -76,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-@override
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA), // Latar belakang putih bersih
@@ -86,20 +113,20 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // LOGO WAJAH TRANSPARAN
+              // LOGO
               Image.asset(
                 'assets/presensee2.png',
-                width: 300, 
+                width: 300,
                 fit: BoxFit.contain,
               ),
               const SizedBox(height: 4),
               Text(
                 'Welcome Back !',
                 style: TextStyle(
-                  fontSize: 32, 
-                  fontWeight: FontWeight.bold, 
-                  color: primaryColor, // Teks menggunakan warna biru tema
-                  letterSpacing: -0.5
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: primaryColor, // Teks menggunakan warna biru dari tema
+                  letterSpacing: -0.5,
                 ),
               ),
               const SizedBox(height: 40),
@@ -114,7 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     BoxShadow(
                       color: Colors.black.withOpacity(0.03),
                       blurRadius: 20,
-                      offset: const Offset(0, 10)
+                      offset: const Offset(0, 10),
                     ),
                   ],
                 ),
@@ -122,17 +149,27 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Text(
                       'Please login to continue.',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade800),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade800,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     TextField(
                       controller: _usernameController,
                       decoration: InputDecoration(
                         labelText: 'Username',
-                        prefixIcon: Icon(Icons.person_outline, color: primaryColor),
+                        prefixIcon: Icon(
+                          Icons.person_outline,
+                          color: primaryColor,
+                        ),
                         filled: true,
                         fillColor: Colors.grey.shade50,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -141,14 +178,26 @@ class _LoginScreenState extends State<LoginScreen> {
                       obscureText: !_isPasswordVisible,
                       decoration: InputDecoration(
                         labelText: 'Password',
-                        prefixIcon: Icon(Icons.lock_outline, color: primaryColor),
+                        prefixIcon: Icon(
+                          Icons.lock_outline,
+                          color: primaryColor,
+                        ),
                         suffixIcon: IconButton(
-                          icon: Icon(_isPasswordVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+                          icon: Icon(
+                            _isPasswordVisible
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          onPressed: () => setState(
+                            () => _isPasswordVisible = !_isPasswordVisible,
+                          ),
                         ),
                         filled: true,
                         fillColor: Colors.grey.shade50,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 32),
@@ -159,10 +208,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: _handleLogin,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                           elevation: 0,
                         ),
-                        child: const Text('Login', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                        child: const Text(
+                          'Login',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ],

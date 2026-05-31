@@ -1,4 +1,3 @@
-// lib/screens/log_screen.dart
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -28,11 +27,11 @@ class _LogScreenState extends State<LogScreen> {
   DateTime _startDate = DateTime.now();
   DateTime _endDate = DateTime.now();
 
-  // TEMA WARNA MODERN
+  // TEMA WARNA
   final Color primaryColor = const Color(0xFF526CFF);
   final Color bgColor = const Color(0xFFF8F9FA);
 
-  // Pastikan menggunakan IP Emulator atau HP sesuai kebutuhanmu
+  // Pastikan menggunakan IP yang sama
   final String serverBaseUrl = 'http://192.168.1.143:3000';
 
   @override
@@ -50,9 +49,7 @@ class _LogScreenState extends State<LogScreen> {
     return "${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}";
   }
 
-  // ==========================================================
   // API FETCH LOGS
-  // ==========================================================
   Future<void> _fetchLogs() async {
     setState(() => _isLoading = true);
     try {
@@ -109,9 +106,7 @@ class _LogScreenState extends State<LogScreen> {
     }
   }
 
-  // ==========================================================
   // EXPORT CSV
-  // ==========================================================
   Future<void> _exportToCSV() async {
     if (_logs.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -204,9 +199,7 @@ class _LogScreenState extends State<LogScreen> {
     }
   }
 
-  // ==========================================================
   // BOTTOM SHEET TAMPILAN DETAIL NAMA
-  // ==========================================================
   void _showDetailBottomSheet(
     String title,
     List<dynamic> dataList,
@@ -389,9 +382,7 @@ class _LogScreenState extends State<LogScreen> {
     );
   }
 
-  // ==========================================================
-  // WIDGET KARTU STATISTIK (UI MODERN)
-  // ==========================================================
+  // WIDGET KARTU STATISTIK
   Widget _buildSummaryCard(
     String title,
     int count,

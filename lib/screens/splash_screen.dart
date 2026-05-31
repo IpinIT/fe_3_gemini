@@ -1,4 +1,3 @@
-// lib/screens/splash_screen.dart
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'login_screen.dart';
@@ -26,17 +25,16 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     // Warna biru utama aplikasi yang menyatu dengan logo transparan
-    const Color brandColor = Color(0xFF526CFF); 
+    const Color brandColor = Color(0xFF526CFF);
 
     return Scaffold(
       backgroundColor: brandColor,
       body: Center(
         child: Hero(
-          tag: 'logo', // Animasi transisi halus jika diperlukan
+          tag: 'logo', // Animasi transisi
           child: Image.asset(
             'assets/logo.png',
-            // Ukuran diatur agar cukup besar sehingga teks di dalam logo terbaca jelas
-            width: MediaQuery.of(context).size.width * 0.75, 
+            width: MediaQuery.of(context).size.width * 0.75,
             fit: BoxFit.contain,
           ),
         ),

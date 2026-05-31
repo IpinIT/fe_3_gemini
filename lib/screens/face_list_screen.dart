@@ -1,4 +1,3 @@
-// lib/screens/face_list_screen.dart
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -17,7 +16,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
   final Color primaryColor = const Color(0xFF526CFF);
   final Color bgColor = const Color(0xFFF8F9FA);
 
-  // Pastikan menggunakan IP Emulator atau jaringan lokalmu
+  // Pastikan menggunakan IP yang sama
   final String serverBaseUrl = 'http://192.168.1.143:3000';
   late String apiUrl;
 
@@ -28,7 +27,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
     _fetchFaces();
   }
 
-  // --- FUNGSI POP-UP SUKSES KONSISTEN ---
+  // FUNGSI POP-UP SUKSES
   void _showSuccessDialog(String message) {
     showDialog(
       context: context,
@@ -93,7 +92,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
     );
   }
 
-  // --- FUNGSI POP-UP ERROR KONSISTEN ---
+  // FUNGSI POP-UP ERROR
   void _showErrorDialog(String message) {
     showDialog(
       context: context,
@@ -180,7 +179,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
     }
   }
 
-  // --- FITUR EDIT NAMA (UPDATE) ---
+  // FITUR EDIT NAMA (UPDATE)
   Future<void> _editFace(int id, String currentName) async {
     TextEditingController nameController = TextEditingController(
       text: currentName,
@@ -268,7 +267,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
     }
   }
 
-  // --- FITUR HAPUS DATA (DELETE) ---
+  // FITUR HAPUS DATA (DELETE)
   Future<void> _deleteFace(int id, String name) async {
     bool? confirm = await showDialog(
       context: context,

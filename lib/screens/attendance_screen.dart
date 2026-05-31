@@ -1,4 +1,3 @@
-// lib/screens/attendance_screen.dart
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -38,6 +37,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _isBlinking = false;
   int _consecutiveBlinkFrames = 0;
   final int _blinkThresholdFrames = 2;
+
+  // PENCATAT WAKTU LIVENESS STARTS
+  Stopwatch? _livenessTimer;
 
   // Variabel baru untuk menampilkan EAR Real-time
   double _currentEAR = 0.0;
@@ -148,6 +150,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final faces = await _faceDetector.processImage(inputImage);
 
     if (faces.isEmpty) {
+      // HENTIKAN TIMER JIKA WAJAH TIDAK TERDETEKSI
+      _livenessTimer?.stop();
+      _livenessTimer = null;
+
       _updateStatus("Turn your face into the circle");
       if (mounted) setState(() => _currentEAR = 0.0);
       return;
@@ -156,6 +162,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     if (faces.length > 1) {
       _updateStatus("Make sure there is only 1 face!");
       return;
+    }
+    // MULAI TIMER SAAT WAJAH TERDETEKSI
+    if (_livenessTimer == null) {
+      _livenessTimer = Stopwatch()..start();
     }
 
     final face = faces.first;
@@ -199,6 +209,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           _updateStatus("Verifying...");
         }
       } else if (earValue > 0.20 && _isBlinking) {
+        // HENTIKAN TIMER DAN CETAK BUKTI LATENSI LIVENESS
+        _livenessTimer?.stop();
+        final elapsedMs = _livenessTimer?.elapsedMilliseconds ?? 0;
+        final elapsedSec = elapsedMs / 1000.0;
+        debugPrint(
+          "⏱️ [SKRIPSI] Waktu Latensi Liveness: $elapsedSec detik ($elapsedMs ms)",
+        );
+
+        _livenessTimer = null; // Reset untuk absen berikutnya
+
         _isBlinking = false;
         _consecutiveBlinkFrames = 0;
         _isCapturing = true;
@@ -222,6 +242,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   void _resetBlinkState() {
     _isBlinking = false;
     _consecutiveBlinkFrames = 0;
+    // RESET TIMER JIKA WAJAH TIDAK TERDETEKSI ATAU TIDAK BERPOSISI DENGAN BENAR
+    _livenessTimer?.stop();
+    _livenessTimer = null;
+
     if (mounted) setState(() => _currentEAR = 0.0);
   }
 
@@ -260,7 +284,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       Navigator.pop(context); // Tutup loading
 
       if (response.statusCode == 200 && result['success'] == true) {
-        // [DEBUGGER FIX] Ambil distance dari dalam object 'data' untuk kasus Sukses
+        // Ambil distance dari dalam object 'data' untuk kasus Sukses
         double? dist =
             result['data'] != null && result['data']['distance'] != null
             ? double.tryParse(result['data']['distance'].toString())
@@ -278,7 +302,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           icon: Icons.check_circle_outline_rounded,
         );
       } else {
-        // [DEBUGGER FIX] Ambil distance dari luar (root level) untuk kasus Gagal/Wajah Asing
+        // Ambil distance dari luar (root level) untuk kasus Gagal/Wajah Asing
         double? dist = result['distance'] != null
             ? double.tryParse(result['distance'].toString())
             : null;
