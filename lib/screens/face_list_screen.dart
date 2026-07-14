@@ -17,7 +17,7 @@ class _FaceListScreenState extends State<FaceListScreen> {
   final Color bgColor = const Color(0xFFF8F9FA);
 
   // Pastikan menggunakan IP yang sama
-  final String serverBaseUrl = 'http://192.168.1.143:3000';
+  final String serverBaseUrl = 'http://10.54.216.78:3000';
   late String apiUrl;
 
   @override

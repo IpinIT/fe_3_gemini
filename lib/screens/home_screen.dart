@@ -69,14 +69,29 @@ class HomeScreen extends StatelessWidget {
               children: [
                 _buildMenuCard(
                   context,
-                  title: 'Record Attend',
+                  title: 'Check In',
                   subtitle: 'Face Scanning',
-                  icon: Icons.face_retouching_natural_rounded,
+                  icon: Icons.login_rounded,
                   color: primaryColor,
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const AttendanceScreen(),
+                      builder: (context) =>
+                          const AttendanceScreen(attendanceType: 'CHECK_IN'),
+                    ),
+                  ),
+                ),
+                _buildMenuCard(
+                  context,
+                  title: 'Check Out',
+                  subtitle: 'End of Workday',
+                  icon: Icons.logout_rounded,
+                  color: Colors.indigo.shade500,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const AttendanceScreen(attendanceType: 'CHECK_OUT'),
                     ),
                   ),
                 ),

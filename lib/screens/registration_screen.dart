@@ -38,10 +38,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   int _consecutiveBlinkFrames = 0;
   final int _blinkThresholdFrames = 2;
 
-  // Variabel baru untuk menampilkan EAR Real-time
-  double _currentEAR = 0.0;
+  // DETEKSI KEDIP ADAPTIF: sama dengan attendance_screen - baseline EAR mata
+  // terbuka dikalibrasi per pengguna, kedip = penurunan relatif dari baseline
+  double _earBaseline = 0.0;
+  int _baselineFrames = 0;
+  static const int _minBaselineFrames = 5;
+  static const double _blinkDropRatio = 0.65;
+  static const double _reopenRatio = 0.85;
 
-  final String serverUrl = 'http://192.168.1.143:3000/api/register';
+  final String serverUrl = 'http://10.54.216.78:3000/api/register';
 
   @override
   void initState() {
@@ -147,8 +152,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final faces = await _faceDetector.processImage(inputImage);
 
     if (faces.isEmpty) {
+      // Reset status kedip + baseline saat wajah hilang dari frame
+      _resetBlinkState();
       _updateStatus("Turn your face into the circle");
-      if (mounted) setState(() => _currentEAR = 0.0);
       return;
     }
 
@@ -184,27 +190,37 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       final rightEAR = _calculateEAR(face.contours[FaceContourType.rightEye]);
       double earValue = (leftEAR + rightEAR) / 2.0;
 
-      if (mounted) {
-        setState(() {
-          _currentEAR = earValue;
-        });
+      if (earValue <= 0.0) return; // kontur mata tidak terbaca di frame ini
+
+      // FASE KALIBRASI: baseline EAR mata terbuka pengguna ini (max dari
+      // beberapa frame awal agar tidak terkontaminasi kedipan)
+      if (_baselineFrames < _minBaselineFrames) {
+        _earBaseline = max(_earBaseline, earValue);
+        _baselineFrames++;
+        _updateStatus("Position is good! Now BLINK to capture");
+        return;
       }
 
-      if (earValue > 0.0 && earValue < 0.15) {
+      final double blinkThreshold = _earBaseline * _blinkDropRatio;
+      final double reopenThreshold = _earBaseline * _reopenRatio;
+
+      if (earValue < blinkThreshold) {
         _consecutiveBlinkFrames++;
         if (_consecutiveBlinkFrames >= _blinkThresholdFrames) {
           _isBlinking = true;
           _updateStatus("Taking picture...");
         }
-      } else if (earValue > 0.20 && _isBlinking) {
+      } else if (earValue > reopenThreshold && _isBlinking) {
         _isBlinking = false;
         _consecutiveBlinkFrames = 0;
         _isCapturing = true;
         await _cameraController!.stopImageStream();
         await _showNameInputDialog();
       } else {
-        if (earValue > 0.20) {
+        if (earValue > reopenThreshold) {
           _consecutiveBlinkFrames = 0;
+          // Perbarui baseline perlahan (EMA) dari frame mata terbuka
+          _earBaseline = _earBaseline * 0.95 + earValue * 0.05;
         }
         if (!_isBlinking) {
           _updateStatus("Position is good! Now BLINK to capture");
@@ -222,7 +238,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   void _resetBlinkState() {
     _isBlinking = false;
     _consecutiveBlinkFrames = 0;
-    if (mounted) setState(() => _currentEAR = 0.0);
+    // Baseline ikut direset - orang/posisi baru butuh kalibrasi ulang
+    _earBaseline = 0.0;
+    _baselineFrames = 0;
   }
 
   Future<void> _showNameInputDialog() async {
@@ -561,26 +579,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       color: primaryColor,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'Real-time EAR: ${_currentEAR.toStringAsFixed(3)}',
-                      style: TextStyle(
-                        color: Colors.grey.shade800,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'monospace',
-                      ),
                     ),
                   ),
                 ],
