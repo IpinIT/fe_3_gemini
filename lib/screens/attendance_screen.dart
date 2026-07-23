@@ -53,7 +53,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   // PENCATAT WAKTU LIVENESS STARTS
   Stopwatch? _livenessTimer;
 
-  final String serverUrl = 'http://10.54.216.78:3000/api/recognize';
+  final String serverUrl = 'http://192.168.1.23:3000/api/recognize';
 
   @override
   void initState() {

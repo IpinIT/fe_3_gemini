@@ -46,7 +46,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   static const double _blinkDropRatio = 0.65;
   static const double _reopenRatio = 0.85;
 
-  final String serverUrl = 'http://10.54.216.78:3000/api/register';
+  final String serverUrl = 'http://192.168.1.23:3000/api/register';
 
   @override
   void initState() {

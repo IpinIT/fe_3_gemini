@@ -33,7 +33,7 @@ class _LogScreenState extends State<LogScreen> {
   final Color bgColor = const Color(0xFFF8F9FA);
 
   // Pastikan menggunakan IP yang sama
-  final String serverBaseUrl = 'http://10.54.216.78:3000';
+  final String serverBaseUrl = 'http://192.168.1.23:3000';
 
   @override
   void initState() {
